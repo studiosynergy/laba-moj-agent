@@ -1,0 +1,52 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+export default function Login() {
+  const router = useRouter();
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!password || busy) return;
+    setBusy(true);
+    setError("");
+
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password }),
+    });
+
+    setBusy(false);
+    if (res.ok) {
+      setPassword("");
+      router.refresh();
+    } else {
+      setError((await res.text()) || "Nie udało się zalogować.");
+    }
+  }
+
+  return (
+    <main className="chat login">
+      <h1>Wpisz hasło</h1>
+      <form className="composer" onSubmit={onSubmit}>
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Hasło warsztatowe"
+          aria-label="Hasło"
+          autoFocus
+        />
+        <button type="submit" disabled={!password || busy}>
+          {busy ? "Sprawdzam…" : "Wejdź"}
+        </button>
+      </form>
+      {error && <p className="error">{error}</p>}
+    </main>
+  );
+}
