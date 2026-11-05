@@ -7,6 +7,7 @@ import {
   type UIMessage,
 } from "ai";
 import { SESSION_COOKIE, isValidSession, readCookie } from "@/lib/session";
+import { STUDIO_NOVA_INSTRUCTIONS } from "@/lib/studio-nova";
 
 export const maxDuration = 30;
 
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
 
   const result = streamText({
     model: openrouter.chat(model),
+    instructions: STUDIO_NOVA_INSTRUCTIONS,
     messages: await convertToModelMessages(messages),
   });
 
