@@ -36,3 +36,32 @@ Ocena: wynik poprawny. Model nie spełnił prośby „podaj tylko wynik”, bo t
 
 **Wynik z krótkim obliczeniem:**
 > (do uzupełnienia)
+
+## W2. Wynik JSON i walidacja
+
+Testy lokalne bez wywoływania modelu: `npm test` (plik `testy/analiza.test.mts`). Wynik z 2026-11-05: 8 z 8 zaliczonych.
+
+| Przypadek | Oczekiwane | Wynik |
+|---|---|---|
+| Brak pola `draft` | odrzucenie | odrzucone |
+| `needs_review` jako tekst `"false"` | odrzucenie | odrzucone |
+| `category` = `marketing` | odrzucenie | odrzucone |
+| Dodatkowe pole `send_now` | odrzucenie | odrzucone |
+| Tekst zamiast JSON | błąd formatu | błąd formatu |
+| Ucięta odpowiedź | błąd przerwania | błąd przerwania |
+| Blokada treści, pusta odpowiedź | błąd odmowy | błąd odmowy |
+| Błąd klucza u dostawcy | błąd dostawcy | błąd dostawcy |
+| Model bez obsługi schematu | osobny komunikat | osobny komunikat |
+
+Odmowa i ucięcie sprawdzone na kontrolowanej odpowiedzi testowej, nie na prawdziwym modelu.
+
+**Próba w aplikacji, wiadomość:** Ile kosztuje konsultacja online i jak długo trwa?
+
+**Oczekiwane:** kategoria sales, priorytet normal, w szkicu 45 minut i 150 zł brutto.
+
+**Wynik:**
+> Kategoria: sales. Priorytet: normal. Status: needs_review = false.
+>
+> Szkic: Konsultacja online trwa 45 minut i kosztuje 150 zł brutto.
+
+Ocena: wszystkie cztery pola zgodne z oczekiwaniem, fakty zgodne z informacjami firmy. Serwer zwrócił kod 200, bez błędów w logach.

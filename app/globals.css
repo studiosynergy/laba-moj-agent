@@ -67,3 +67,23 @@ h1 { margin: 0; font-size: 28px; }
   padding: 8px 14px; font-size: 14px; cursor: pointer;
 }
 .login { justify-content: center; min-height: 80vh; }
+
+.tryby { display: flex; gap: 8px; }
+.tryby button {
+  padding: 8px 14px; font-size: 14px; cursor: pointer;
+  background: #fff; color: #555; border: 1px solid #ccc; border-radius: 8px;
+}
+.tryby button.aktywny { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
+
+.analiza { margin: 0; }
+.analiza dt { font-size: 13px; color: #666; margin-top: 14px; }
+.analiza dt:first-child { margin-top: 0; }
+.analiza dd { margin: 4px 0 0; }
+.analiza .szkic { white-space: pre-wrap; color: #0a3d91; }
+.analiza .pilne { color: #b00020; font-weight: 600; }
+
+.analiza-form { align-items: stretch; }
+.analiza-form textarea {
+  flex: 1; padding: 12px; font: inherit; font-size: 16px; resize: vertical;
+  border: 1px solid #ccc; border-radius: 8px;
+}
