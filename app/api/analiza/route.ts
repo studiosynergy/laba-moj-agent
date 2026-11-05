@@ -1,14 +1,8 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { z } from "zod";
-import { analizujWiadomosc } from "@/lib/analiza";
+import { analizujWiadomosc, zapytanieSchema } from "@/lib/analiza";
 import { SESSION_COOKIE, isValidSession, readCookie } from "@/lib/session";
 
 export const maxDuration = 30;
-
-// Przeglądarka może przysłać tylko treść wiadomości. Każde inne pole oznacza odrzucenie.
-const zapytanieSchema = z.strictObject({
-  wiadomosc: z.string().trim().min(1).max(4000),
-});
 
 function bladJson(komunikat: string, status: number) {
   return Response.json({ ok: false, komunikat }, { status });

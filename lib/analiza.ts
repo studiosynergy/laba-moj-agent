@@ -19,6 +19,17 @@ export const wynikAnalizySchema = z.strictObject({
 
 export type WynikAnalizy = z.infer<typeof wynikAnalizySchema>;
 
+// Przeglądarka może przysłać tylko treść wiadomości. Każde inne pole oznacza odrzucenie.
+export const zapytanieSchema = z.strictObject({
+  wiadomosc: z.string().trim().min(1).max(4000),
+});
+
+// Kontrola serwera niezależna od modelu: kwota inna niż cena konsultacji trafia do pracownika.
+function zawieraInnaKwote(draft: string) {
+  const kwoty = draft.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:zł|pln)/gi);
+  return [...kwoty].some(([, kwota]) => kwota !== "150");
+}
+
 export type KodBledu = "odmowa" | "przerwana" | "format" | "brak_obslugi" | "dostawca";
 
 export type RezultatAnalizy =
@@ -69,7 +80,13 @@ export async function analizujWiadomosc(
 
     // Druga kontrola po stronie aplikacji, niezależna od biblioteki.
     const sprawdzony = wynikAnalizySchema.safeParse(result.output);
-    return sprawdzony.success ? { ok: true, wynik: sprawdzony.data } : blad("format");
+    if (!sprawdzony.success) return blad("format");
+
+    const wynik = sprawdzony.data;
+    return {
+      ok: true,
+      wynik: { ...wynik, needs_review: wynik.needs_review || zawieraInnaKwote(wynik.draft) },
+    };
   } catch (error) {
     if (NoObjectGeneratedError.isInstance(error)) {
       const kod = kodPowoduZakonczenia(error.finishReason);
