@@ -4,7 +4,35 @@ import { useChat } from "@ai-sdk/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Analiza from "@/components/Analiza";
-import type { UIMessage } from "ai";
+import { getToolName, isToolUIPart, type UIMessage } from "ai";
+
+// Etykiety użytych narzędzi nad odpowiedzią. Brak narzędzi = brak etykiet.
+const NAZWY_NARZEDZI: Record<string, string> = {
+  web_search: "🔎 wyszukiwanie",
+  aktualnyCzas: "🕒 aktualnyCzas",
+};
+
+function Etykiety({ message }: { message: UIMessage }) {
+  const uzyte: string[] = [];
+  for (const part of message.parts) {
+    const nazwa = isToolUIPart(part)
+      ? getToolName(part)
+      : part.type === "source-url"
+        ? "web_search"
+        : null;
+    if (nazwa && !uzyte.includes(nazwa)) uzyte.push(nazwa);
+  }
+  if (uzyte.length === 0) return null;
+  return (
+    <div className="etykiety">
+      {uzyte.map((nazwa) => (
+        <span key={nazwa} className="etykieta">
+          {NAZWY_NARZEDZI[nazwa] ?? `🛠 ${nazwa}`}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 // Lista źródeł pod odpowiedzią: tytuł, link i godzina pobrania (z serwera).
 function Zrodla({ message }: { message: UIMessage }) {
@@ -87,6 +115,7 @@ export default function Chat() {
             {messages.map((message) => (
               <div key={message.id} className={`message ${message.role}`}>
                 <strong>{message.role === "user" ? "Ty" : "AI"}</strong>
+                <Etykiety message={message} />
                 {message.parts.map((part, i) =>
                   part.type === "text" ? <p key={`${message.id}-${i}`}>{part.text}</p> : null,
                 )}

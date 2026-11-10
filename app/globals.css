@@ -102,3 +102,17 @@ h1 { margin: 0; font-size: 28px; }
 .zrodla small {
   opacity: 0.7;
 }
+
+/* Lekcja 3: etykiety użytych narzędzi */
+.etykiety {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.25rem 0;
+}
+.etykieta {
+  font-size: 0.75rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(127, 127, 127, 0.15);
+}

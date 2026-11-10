@@ -9,6 +9,7 @@ import {
 } from "ai";
 import { SESSION_COOKIE, isValidSession, readCookie } from "@/lib/session";
 import { STUDIO_NOVA_INSTRUCTIONS } from "@/lib/studio-nova";
+import { aktualnyCzas } from "@/lib/narzedzia";
 
 export const maxDuration = 30;
 
@@ -44,6 +45,8 @@ export async function POST(req: Request) {
     // webSearch to gotowe narzędzie OpenRouter: wyszukiwanie wykonuje OpenRouter/Google, nie nasz serwer.
     tools: {
       web_search: openrouter.tools.webSearch({ maxResults: 3, engine: "native" }),
+      // Własne narzędzie: opis i kod w lib/narzedzia.ts.
+      aktualnyCzas,
     },
     // Bezpiecznik: najwyżej 5 kroków (wywołań modelu) na jedną odpowiedź.
     stopWhen: isStepCount(5),
