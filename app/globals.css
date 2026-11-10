@@ -116,3 +116,45 @@ h1 { margin: 0; font-size: 28px; }
   border-radius: 999px;
   background: rgba(127, 127, 127, 0.15);
 }
+
+/* Lekcja 3, W2: zdjęcia i obrazy */
+.composer {
+  flex-wrap: wrap;
+}
+.dodaj-zdjecie {
+  cursor: pointer;
+  align-self: center;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.dodaj-zdjecie.wylaczone {
+  opacity: 0.5;
+  cursor: default;
+}
+.miniatura {
+  max-width: 160px;
+  max-height: 160px;
+  border-radius: 8px;
+  margin-top: 0.25rem;
+  display: block;
+}
+.obraz {
+  max-width: 100%;
+  border-radius: 8px;
+  display: block;
+  margin-top: 0.25rem;
+}
+.model {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  opacity: 0.6;
+}
+.opis-obrazu {
+  font-style: italic;
+  opacity: 0.8;
+}
+.zalacznik {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}

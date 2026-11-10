@@ -2,8 +2,9 @@
 
 import { useChat } from "@ai-sdk/react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Analiza from "@/components/Analiza";
+import { DOZWOLONE_TYPY, MAX_OPIS_OBRAZU, MAX_ROZMIAR_B } from "@/lib/obrazy";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 
 // Etykiety użytych narzędzi nad odpowiedzią. Brak narzędzi = brak etykiet.
@@ -35,6 +36,24 @@ function Etykiety({ message }: { message: UIMessage }) {
 }
 
 // Lista źródeł pod odpowiedzią: tytuł, link i godzina pobrania (z serwera).
+// Wygenerowany obraz w rozmowie. poIndeksie = po której wiadomości go pokazać.
+type Obraz = { id: string; opis: string; wzor?: string; url?: string; model?: string; blad?: string; poIndeksie: number };
+
+function czytajJakoDataUrl(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+function Model({ message }: { message: UIMessage }) {
+  const model = (message.metadata as { model?: string } | undefined)?.model;
+  if (message.role !== "assistant" || !model) return null;
+  return <small className="model">model: {model}</small>;
+}
+
 function Zrodla({ message }: { message: UIMessage }) {
   const zrodla = message.parts.filter((part) => part.type === "source-url");
   if (zrodla.length === 0) return null;
@@ -68,9 +87,93 @@ export default function Chat() {
   const [tryb, setTryb] = useState<"czat" | "analiza">("czat");
   const [text, setText] = useState("");
   const { messages, sendMessage, status, error } = useChat();
+  const [plik, setPlik] = useState<File | undefined>();
+  const [bladPliku, setBladPliku] = useState<string | undefined>();
+  const [obrazy, setObrazy] = useState<Obraz[]>([]);
+  const [generuje, setGeneruje] = useState(false);
+  const plikRef = useRef<HTMLInputElement>(null);
 
-  const busy = status === "submitted" || status === "streaming";
+  const busy = status === "submitted" || status === "streaming" || generuje;
   const canSend = text.trim().length > 0 && !busy;
+
+  function wybierzPlik(file: File | undefined) {
+    setBladPliku(undefined);
+    if (!file) return setPlik(undefined);
+    // Szybkie sprawdzenie w przeglądarce. Serwer sprawdza to samo jeszcze raz.
+    if (!DOZWOLONE_TYPY.includes(file.type)) {
+      setBladPliku("Dodaj zdjęcie JPG, PNG lub WEBP.");
+    } else if (file.size > MAX_ROZMIAR_B) {
+      setBladPliku("Zdjęcie jest za duże. Maksymalnie 4 MB.");
+    } else {
+      return setPlik(file);
+    }
+    setPlik(undefined);
+    if (plikRef.current) plikRef.current.value = "";
+  }
+
+  async function wygenerujObraz() {
+    const opis = text.trim();
+    if (!opis || busy) return;
+    if (opis.length > MAX_OPIS_OBRAZU) {
+      setBladPliku(`Opis obrazu może mieć najwyżej ${MAX_OPIS_OBRAZU} znaków.`);
+      return;
+    }
+    const id = crypto.randomUUID();
+    // Załączone zdjęcie idzie jako wzór do przeróbki.
+    const wzor = plik ? await czytajJakoDataUrl(plik) : undefined;
+    setObrazy((o) => [...o, { id, opis, wzor, poIndeksie: messages.length }]);
+    setText("");
+    wybierzPlik(undefined);
+    if (plikRef.current) plikRef.current.value = "";
+    setGeneruje(true);
+    try {
+      const res = await fetch("/api/image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(wzor ? { prompt: opis, image: wzor } : { prompt: opis }),
+      });
+      const data = await res.json().catch(() => ({}));
+      setObrazy((o) =>
+        o.map((x) =>
+          x.id === id
+            ? res.ok
+              ? { ...x, url: data.image, model: data.model }
+              : { ...x, blad: data.error || "Nie udało się wygenerować obrazu." }
+            : x,
+        ),
+      );
+    } catch {
+      setObrazy((o) => o.map((x) => (x.id === id ? { ...x, blad: "Brak połączenia z serwerem." } : x)));
+    } finally {
+      setGeneruje(false);
+    }
+  }
+
+  function pokazObrazy(poIndeksie: number) {
+    return obrazy
+      .filter((o) => o.poIndeksie === poIndeksie)
+      .map((o) => (
+        <div key={o.id} className="message assistant">
+          <strong>AI · obraz</strong>
+          {o.wzor && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="miniatura" src={o.wzor} alt="zdjęcie wzorcowe" />
+          )}
+          <p className="opis-obrazu">„{o.opis}”{o.wzor ? " (na podstawie zdjęcia)" : ""}</p>
+          {o.url ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="obraz" src={o.url} alt={o.opis} />
+              <small className="model">model: {o.model}</small>
+            </>
+          ) : o.blad ? (
+            <p className="error">{o.blad}</p>
+          ) : (
+            <p className="waiting">Generuję obraz…</p>
+          )}
+        </div>
+      ));
+  }
 
   async function logout() {
     await fetch("/api/logout", { method: "POST" });
@@ -112,14 +215,26 @@ export default function Chat() {
           <section className="messages" aria-label="Rozmowa">
             {messages.length === 0 && <p className="empty">Tu pojawi się rozmowa.</p>}
 
-            {messages.map((message) => (
-              <div key={message.id} className={`message ${message.role}`}>
+            {pokazObrazy(0)}
+            {messages.map((message, indeks) => (
+              <div key={message.id} className="wpis">
+              <div className={`message ${message.role}`}>
                 <strong>{message.role === "user" ? "Ty" : "AI"}</strong>
                 <Etykiety message={message} />
-                {message.parts.map((part, i) =>
-                  part.type === "text" ? <p key={`${message.id}-${i}`}>{part.text}</p> : null,
-                )}
+                {message.parts.map((part, i) => {
+                  if (part.type === "text") return <p key={`${message.id}-${i}`}>{part.text}</p>;
+                  if (part.type === "file" && part.mediaType.startsWith("image/")) {
+                    return (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={`${message.id}-${i}`} className="miniatura" src={part.url} alt={part.filename ?? "zdjęcie"} />
+                    );
+                  }
+                  return null;
+                })}
                 <Zrodla message={message} />
+                <Model message={message} />
+              </div>
+              {pokazObrazy(indeks + 1)}
               </div>
             ))}
 
@@ -134,10 +249,29 @@ export default function Chat() {
             onSubmit={(e) => {
               e.preventDefault();
               if (!canSend) return;
-              sendMessage({ text: text.trim() });
+              if (plik) {
+                const lista = new DataTransfer();
+                lista.items.add(plik);
+                sendMessage({ text: text.trim(), files: lista.files });
+              } else {
+                sendMessage({ text: text.trim() });
+              }
               setText("");
+              wybierzPlik(undefined);
+              if (plikRef.current) plikRef.current.value = "";
             }}
           >
+            <label className={`dodaj-zdjecie${busy ? " wylaczone" : ""}`}>
+              📎 Dodaj zdjęcie
+              <input
+                ref={plikRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+                disabled={busy}
+                onChange={(e) => wybierzPlik(e.target.files?.[0])}
+              />
+            </label>
             <input
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -147,7 +281,15 @@ export default function Chat() {
             <button type="submit" disabled={!canSend}>
               {busy ? "Czekam…" : "Wyślij"}
             </button>
+            <button type="button" className="drugi" disabled={!canSend} onClick={wygenerujObraz}>
+              {generuje ? "Generuję obraz…" : "Wygeneruj obraz"}
+            </button>
           </form>
+          {(plik || bladPliku) && (
+            <p className={bladPliku ? "error" : "zalacznik"}>
+              {bladPliku ?? `Załączone zdjęcie: ${plik?.name}`}
+            </p>
+          )}
         </>
       )}
     </main>
