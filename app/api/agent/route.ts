@@ -9,7 +9,7 @@ import {
 } from "ai";
 import { SESSION_COOKIE, isValidSession, readCookie } from "@/lib/session";
 import { STUDIO_NOVA_INSTRUCTIONS } from "@/lib/studio-nova";
-import { aktualnyCzas, narzedzieObrazu, szukajObrazu } from "@/lib/narzedzia";
+import { aktualnyCzas, narzedzieObrazu, pobierzObraz, szukajObrazu } from "@/lib/narzedzia";
 import { analizujWiadomosc, zapytanieSchema } from "@/lib/analiza";
 import { DOZWOLONE_TYPY, MAX_ROZMIAR_B, rozmiarDataUrl } from "@/lib/obrazy";
 
@@ -79,6 +79,7 @@ export async function POST(req: Request) {
     aktualnyCzas,
     generujObraz: narzedzieObrazu(apiKey),
     szukajObrazu,
+    pobierzObraz,
   };
 
   const result = streamText({

@@ -13,6 +13,7 @@ const NAZWY_NARZEDZI: Record<string, string> = {
   aktualnyCzas: "🕒 aktualnyCzas",
   generujObraz: "🎨 obraz",
   szukajObrazu: "🖼️ szukam obrazów",
+  pobierzObraz: "📥 pobieram obrazek",
 };
 
 // Jeden endpoint agenta: czat idzie do /api/agent w trybie "chat".
@@ -242,6 +243,31 @@ export default function Chat() {
                       </div>
                     ) : (
                       <p key={`${message.id}-${i}`} className="error">{wynik.blad}</p>
+                    );
+                  }
+                  // Obrazek pobrany ze strony (narzędzie pobierzObraz).
+                  if (isToolUIPart(part) && getToolName(part) === "pobierzObraz") {
+                    if (part.state !== "output-available") {
+                      return <p key={`${message.id}-${i}`} className="waiting">Pobieram obrazek…</p>;
+                    }
+                    const wynik = part.output as
+                      | { ok: true; strona: string; obrazy: { dataUrl: string; zrodlo: string; opis: string }[] }
+                      | { ok: false; blad: string };
+                    if (!wynik.ok) return <p key={`${message.id}-${i}`} className="error">{wynik.blad}</p>;
+                    return (
+                      <div key={`${message.id}-${i}`} className="galeria pobrane">
+                        {wynik.obrazy.map((o) => (
+                          <figure key={o.zrodlo}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={o.dataUrl} alt={o.opis} />
+                            <figcaption>
+                              {o.opis} ·{" "}
+                              <a href={o.zrodlo} target="_blank" rel="noopener noreferrer">źródło</a> ·{" "}
+                              <a href={o.dataUrl} download>Pobierz</a>
+                            </figcaption>
+                          </figure>
+                        ))}
+                      </div>
                     );
                   }
                   // Obrazki z internetu (Openverse): miniatura, autor, licencja, link do źródła.
