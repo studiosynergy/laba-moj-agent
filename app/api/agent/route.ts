@@ -9,11 +9,15 @@ import {
 } from "ai";
 import { SESSION_COOKIE, isValidSession, readCookie } from "@/lib/session";
 import { STUDIO_NOVA_INSTRUCTIONS } from "@/lib/studio-nova";
-import { aktualnyCzas } from "@/lib/narzedzia";
+import { aktualnyCzas, narzedzieObrazu, szukajObrazu } from "@/lib/narzedzia";
+import { analizujWiadomosc, zapytanieSchema } from "@/lib/analiza";
 import { DOZWOLONE_TYPY, MAX_ROZMIAR_B, rozmiarDataUrl } from "@/lib/obrazy";
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 
+// Jeden endpoint agenta (lekcja 3, W3):
+// - mode "chat": rozmowa ze streamingiem i narzędziami,
+// - mode "analyze": wynik strukturalny (analiza JSON z lekcji 2).
 export async function POST(req: Request) {
   // Najpierw sesja: bez niej nie dotykamy modelu.
   if (!isValidSession(readCookie(req, SESSION_COOKIE))) {
@@ -22,8 +26,6 @@ export async function POST(req: Request) {
 
   const apiKey = process.env.OPENROUTER_API_KEY;
   const model = process.env.OPENROUTER_MODEL;
-
-  // Bez konfiguracji nie udajemy odpowiedzi, tylko mówimy, czego brakuje.
   if (!apiKey || !model) {
     const missing = [!apiKey && "OPENROUTER_API_KEY", !model && "OPENROUTER_MODEL"]
       .filter(Boolean)
@@ -34,7 +36,29 @@ export async function POST(req: Request) {
     );
   }
 
-  const { messages }: { messages: UIMessage[] } = await req.json();
+  const body = await req.json().catch(() => null);
+  const openrouter = createOpenRouter({ apiKey });
+
+  // --- Tryb analizy: wynik strukturalny, sprawdzony schematem na serwerze ---
+  if (body?.mode === "analyze") {
+    const { mode: _mode, ...reszta } = body;
+    const zapytanie = zapytanieSchema.safeParse(reszta);
+    if (!zapytanie.success) {
+      return Response.json(
+        { ok: false, komunikat: "Wpisz wiadomość do analizy (maksymalnie 4000 znaków)." },
+        { status: 400 },
+      );
+    }
+    const rezultat = await analizujWiadomosc(openrouter.chat(model), zapytanie.data.wiadomosc);
+    return Response.json(rezultat, { status: rezultat.ok ? 200 : 502 });
+  }
+
+  if (body?.mode !== "chat" || !Array.isArray(body.messages)) {
+    return new Response('Nieznany tryb. Dozwolone: "chat" albo "analyze".', { status: 400 });
+  }
+
+  // --- Tryb rozmowy: streaming i narzędzia ---
+  const messages = body.messages as UIMessage[];
 
   // Zdjęcia sprawdza serwer: tylko jpg/png/webp i najwyżej 4 MB na plik.
   for (const message of messages) {
@@ -48,37 +72,36 @@ export async function POST(req: Request) {
     }
   }
 
-  const openrouter = createOpenRouter({ apiKey });
+  const tools = {
+    // Gotowe narzędzie OpenRouter: wyszukiwanie wykonuje OpenRouter/Google.
+    web_search: openrouter.tools.webSearch({ maxResults: 3, engine: "native" }),
+    // Własne narzędzia: opis i kod w lib/narzedzia.ts.
+    aktualnyCzas,
+    generujObraz: narzedzieObrazu(apiKey),
+    szukajObrazu,
+  };
 
   const result = streamText({
     model: openrouter.chat(model),
     instructions: STUDIO_NOVA_INSTRUCTIONS,
-    messages: await convertToModelMessages(messages),
-    // Narzędzia: model sam decyduje, czy ich użyć.
-    // webSearch to gotowe narzędzie OpenRouter: wyszukiwanie wykonuje OpenRouter/Google, nie nasz serwer.
-    tools: {
-      web_search: openrouter.tools.webSearch({ maxResults: 3, engine: "native" }),
-      // Własne narzędzie: opis i kod w lib/narzedzia.ts.
-      aktualnyCzas,
-    },
-    // Bezpiecznik: najwyżej 5 kroków (wywołań modelu) na jedną odpowiedź.
+    // tools przekazujemy też tutaj, żeby w historii rozmowy obraz zamienił się na krótki tekst.
+    messages: await convertToModelMessages(messages, { tools }),
+    tools,
+    // Bezpiecznik: najwyżej 5 kroków na jedną odpowiedź.
     stopWhen: isStepCount(5),
   });
 
   return createUIMessageStreamResponse({
     stream: toUIMessageStream({
       stream: result.stream,
-      // Przekaż do przeglądarki źródła znalezione przez wyszukiwanie.
       sendSources: true,
-      // Godzina odpowiedzi z serwera: pokazujemy ją jako „pobrano”.
-      // Model: identyfikator z odpowiedzi API, czyli ten, który naprawdę odpowiedział.
       messageMetadata: ({ part }) => {
         if (part.type === "start") return { createdAt: Date.now() };
         if (part.type === "finish-step") return { model: part.response.modelId };
         return undefined;
       },
       onError: (error) => {
-        console.error("Błąd OpenRouter:", error);
+        console.error("Błąd agenta:", error);
         return "Model nie odpowiedział. Sprawdź klucz i nazwę modelu w .env.local albo spróbuj ponownie.";
       },
     }),

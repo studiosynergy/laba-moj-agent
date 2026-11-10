@@ -5,13 +5,18 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import Analiza from "@/components/Analiza";
 import { DOZWOLONE_TYPY, MAX_OPIS_OBRAZU, MAX_ROZMIAR_B } from "@/lib/obrazy";
-import { getToolName, isToolUIPart, type UIMessage } from "ai";
+import { DefaultChatTransport, getToolName, isToolUIPart, type UIMessage } from "ai";
 
 // Etykiety użytych narzędzi nad odpowiedzią. Brak narzędzi = brak etykiet.
 const NAZWY_NARZEDZI: Record<string, string> = {
   web_search: "🔎 wyszukiwanie",
   aktualnyCzas: "🕒 aktualnyCzas",
+  generujObraz: "🎨 obraz",
+  szukajObrazu: "🖼️ szukam obrazów",
 };
+
+// Jeden endpoint agenta: czat idzie do /api/agent w trybie "chat".
+const transport = new DefaultChatTransport({ api: "/api/agent", body: { mode: "chat" } });
 
 function Etykiety({ message }: { message: UIMessage }) {
   const uzyte: string[] = [];
@@ -86,7 +91,7 @@ export default function Chat() {
   const router = useRouter();
   const [tryb, setTryb] = useState<"czat" | "analiza">("czat");
   const [text, setText] = useState("");
-  const { messages, sendMessage, status, error } = useChat();
+  const { messages, sendMessage, status, error } = useChat({ transport });
   const [plik, setPlik] = useState<File | undefined>();
   const [bladPliku, setBladPliku] = useState<string | undefined>();
   const [obrazy, setObrazy] = useState<Obraz[]>([]);
@@ -223,6 +228,51 @@ export default function Chat() {
                 <Etykiety message={message} />
                 {message.parts.map((part, i) => {
                   if (part.type === "text") return <p key={`${message.id}-${i}`}>{part.text}</p>;
+                  // Obraz z narzędzia agenta: pokazujemy go w rozmowie.
+                  if (isToolUIPart(part) && getToolName(part) === "generujObraz") {
+                    if (part.state !== "output-available") {
+                      return <p key={`${message.id}-${i}`} className="waiting">Generuję obraz…</p>;
+                    }
+                    const wynik = part.output as { ok: boolean; image?: string; model?: string; blad?: string };
+                    return wynik.ok ? (
+                      <div key={`${message.id}-${i}`}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img className="obraz" src={wynik.image} alt="wygenerowany obraz" />
+                        <small className="model">model obrazu: {wynik.model}</small>
+                      </div>
+                    ) : (
+                      <p key={`${message.id}-${i}`} className="error">{wynik.blad}</p>
+                    );
+                  }
+                  // Obrazki z internetu (Openverse): miniatura, autor, licencja, link do źródła.
+                  if (isToolUIPart(part) && getToolName(part) === "szukajObrazu") {
+                    if (part.state !== "output-available") {
+                      return <p key={`${message.id}-${i}`} className="waiting">Szukam obrazków…</p>;
+                    }
+                    const wynik = part.output as
+                      | { ok: true; obrazy: { tytul: string; miniatura: string; autor: string; licencja: string; zrodlo: string }[] }
+                      | { ok: false; blad: string };
+                    if (!wynik.ok) return <p key={`${message.id}-${i}`} className="error">{wynik.blad}</p>;
+                    return (
+                      <div key={`${message.id}-${i}`} className="galeria">
+                        {wynik.obrazy.map((o) => (
+                          <figure key={o.miniatura}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={o.miniatura} alt={o.tytul} />
+                            <figcaption>
+                              {o.tytul} · {o.autor} · {o.licencja}
+                              {o.zrodlo && (
+                                <>
+                                  {" · "}
+                                  <a href={o.zrodlo} target="_blank" rel="noopener noreferrer">źródło</a>
+                                </>
+                              )}
+                            </figcaption>
+                          </figure>
+                        ))}
+                      </div>
+                    );
+                  }
                   if (part.type === "file" && part.mediaType.startsWith("image/")) {
                     return (
                       // eslint-disable-next-line @next/next/no-img-element

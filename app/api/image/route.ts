@@ -1,7 +1,5 @@
-import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { generateImage } from "ai";
 import { SESSION_COOKIE, isValidSession, readCookie } from "@/lib/session";
-import { DOZWOLONE_TYPY, MAX_OPIS_OBRAZU, MAX_ROZMIAR_B, MODEL_OBRAZOW, rozmiarDataUrl } from "@/lib/obrazy";
+import { DOZWOLONE_TYPY, MAX_OPIS_OBRAZU, MAX_ROZMIAR_B, generujObraz, rozmiarDataUrl } from "@/lib/obrazy";
 
 export const maxDuration = 60;
 
@@ -46,39 +44,7 @@ export async function POST(req: Request) {
     wzor = Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
   }
 
-  const openrouter = createOpenRouter({ apiKey });
-
-  try {
-    const result = await generateImage({
-      model: openrouter.imageModel(MODEL_OBRAZOW),
-      // Ze zdjęciem: model przerabia wzór według opisu. Bez zdjęcia: tworzy obraz od zera.
-      prompt: wzor ? { text: opis, images: [wzor] } : opis,
-    });
-    return Response.json({
-      image: `data:${result.image.mediaType};base64,${result.image.base64}`,
-      // Nazwa modelu z metadanych odpowiedzi (provider OpenRouter wpisuje tu model z zapytania).
-      model: result.calls[0]?.response.modelId ?? "nieznany",
-      zWzorem: Boolean(wzor),
-    });
-  } catch (error) {
-    console.error("Błąd generowania obrazu:", error);
-    const tekst = error instanceof Error ? error.message : String(error);
-    // Model działa, ale odmówił albo nie zwrócił obrazu dla tego opisu.
-    if (/could not generate|no image|safety|blocked/i.test(tekst)) {
-      return Response.json(
-        {
-          error:
-            "Model nie wygenerował obrazu dla tego opisu. Spróbuj prostszego opisu, bez prawdziwych osób i bez odwołań do zdjęć.",
-        },
-        { status: 422 },
-      );
-    }
-    return Response.json(
-      {
-        error:
-          "Model obrazów jest teraz niedostępny albo klucz nie ma do niego dostępu. Spróbuj ponownie za chwilę.",
-      },
-      { status: 502 },
-    );
-  }
+  const wynik = await generujObraz(apiKey, opis, wzor);
+  if (!wynik.ok) return Response.json({ error: wynik.blad }, { status: 502 });
+  return Response.json({ image: wynik.image, model: wynik.model, zWzorem: Boolean(wzor) });
 }

@@ -27,10 +27,10 @@ export default function Analiza() {
     setBlad(null);
 
     try {
-      const odpowiedz = await fetch("/api/analiza", {
+      const odpowiedz = await fetch("/api/agent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wiadomosc: wiadomosc.trim() }),
+        body: JSON.stringify({ mode: "analyze", wiadomosc: wiadomosc.trim() }),
       });
       const dane = await odpowiedz.json();
 
