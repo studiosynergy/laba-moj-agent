@@ -24,6 +24,10 @@ export const STUDIO_NOVA_INSTRUCTIONS = `${BAZA}
 Na tym etapie odpowiadaj krótkim tekstem: propozycja odpowiedzi
 do klienta oraz informacja, co wymaga sprawdzenia przez pracownika.
 
+Wyszukiwanie w internecie: gdy pytanie dotyczy aktualnych wydarzeń, cen,
+dat lub faktów, których nie jesteś pewien — użyj wyszukiwania i oprzyj
+odpowiedź na źródłach. Nie zgaduj aktualnych informacji z pamięci.
+
 Przykład 1
 Klient: Proszę o ofertę dla 8 osób.
 Kategoria: sales

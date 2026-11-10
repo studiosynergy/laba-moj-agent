@@ -4,6 +4,36 @@ import { useChat } from "@ai-sdk/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Analiza from "@/components/Analiza";
+import type { UIMessage } from "ai";
+
+// Lista źródeł pod odpowiedzią: tytuł, link i godzina pobrania (z serwera).
+function Zrodla({ message }: { message: UIMessage }) {
+  const zrodla = message.parts.filter((part) => part.type === "source-url");
+  if (zrodla.length === 0) return null;
+
+  const meta = message.metadata as { createdAt?: number } | undefined;
+  const pobrano = new Date(meta?.createdAt ?? Date.now()).toLocaleString("pl-PL", {
+    timeZone: "Europe/Warsaw",
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+
+  return (
+    <div className="zrodla">
+      <strong>Źródła</strong>
+      <ul>
+        {zrodla.map((zrodlo) => (
+          <li key={zrodlo.sourceId}>
+            <a href={zrodlo.url} target="_blank" rel="noopener noreferrer">
+              {zrodlo.title ?? new URL(zrodlo.url).hostname}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <small>pobrano: {pobrano}</small>
+    </div>
+  );
+}
 
 export default function Chat() {
   const router = useRouter();
@@ -60,6 +90,7 @@ export default function Chat() {
                 {message.parts.map((part, i) =>
                   part.type === "text" ? <p key={`${message.id}-${i}`}>{part.text}</p> : null,
                 )}
+                <Zrodla message={message} />
               </div>
             ))}
 

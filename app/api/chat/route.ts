@@ -2,6 +2,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
+  isStepCount,
   streamText,
   toUIMessageStream,
   type UIMessage,
@@ -39,11 +40,23 @@ export async function POST(req: Request) {
     model: openrouter.chat(model),
     instructions: STUDIO_NOVA_INSTRUCTIONS,
     messages: await convertToModelMessages(messages),
+    // Narzędzia: model sam decyduje, czy ich użyć.
+    // webSearch to gotowe narzędzie OpenRouter: wyszukiwanie wykonuje OpenRouter/Google, nie nasz serwer.
+    tools: {
+      web_search: openrouter.tools.webSearch({ maxResults: 3, engine: "native" }),
+    },
+    // Bezpiecznik: najwyżej 5 kroków (wywołań modelu) na jedną odpowiedź.
+    stopWhen: isStepCount(5),
   });
 
   return createUIMessageStreamResponse({
     stream: toUIMessageStream({
       stream: result.stream,
+      // Przekaż do przeglądarki źródła znalezione przez wyszukiwanie.
+      sendSources: true,
+      // Godzina odpowiedzi z serwera: pokazujemy ją jako „pobrano”.
+      messageMetadata: ({ part }) =>
+        part.type === "start" ? { createdAt: Date.now() } : undefined,
       onError: (error) => {
         console.error("Błąd OpenRouter:", error);
         return "Model nie odpowiedział. Sprawdź klucz i nazwę modelu w .env.local albo spróbuj ponownie.";
