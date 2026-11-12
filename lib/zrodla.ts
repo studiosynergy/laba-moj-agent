@@ -38,7 +38,15 @@ async function pobierzJson<T>(adres: string, nazwaZrodla: string, sygnal?: Abort
   }
 }
 
-const teraz = () => new Date().toISOString();
+/** Godzina pobrania w czasie polskim, np. „12.11.2026, 19:40 (czas polski)”.
+ *  Nie ISO/UTC — model przepisywał UTC jako godzinę polską (lekcja 4). */
+export function czasPolski(kiedy = new Date()) {
+  return (
+    kiedy.toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "short", timeStyle: "short" }) +
+    " (czas polski)"
+  );
+}
+const teraz = () => czasPolski();
 
 function bladZ(e: unknown): { ok: false; blad: string } {
   return { ok: false, blad: e instanceof BladZrodla ? e.message : "Nie udało się pobrać danych. Spróbuj ponownie." };
@@ -242,7 +250,7 @@ export function czasWStrefie(strefa: string) {
     godzina: kiedy.toLocaleTimeString("pl-PL", { timeZone: strefa, hour: "2-digit", minute: "2-digit" }),
     roznicaWzgledemPolski: roznica === 0 ? "ten sam czas co w Polsce" : `${roznica > 0 ? "+" : ""}${roznica} h względem Polski`,
     zrodlo: "zegar serwera",
-    pobrano: kiedy.toISOString(),
+    pobrano: czasPolski(kiedy),
   };
 }
 

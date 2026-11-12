@@ -27,8 +27,15 @@ import { DOZWOLONE_TYPY, MAX_ROZMIAR_B, rozmiarDataUrl } from "@/lib/obrazy";
 
 export const maxDuration = 60;
 
-// Bezpiecznik: najwyżej tyle kroków modelu na jedną odpowiedź (W2 podniesie do 6).
-const LIMIT_KROKOW = 5;
+// Bezpiecznik (lekcja 4, W2): najwyżej tyle kroków modelu na jedno zadanie.
+// Krok = jedno wywołanie modelu; w jednym kroku model może poprosić o kilka narzędzi.
+const LIMIT_KROKOW = 6;
+
+// Ostatni dozwolony krok: bez narzędzi, model musi podsumować to, co już ustalił.
+const INSTRUKCJA_OSTATNIEGO_KROKU = `
+
+To ostatni dozwolony krok tego zadania (limit ${LIMIT_KROKOW} kroków). Nie używaj już narzędzi.
+Napisz krótko, co udało się ustalić na podstawie wyników narzędzi, i wprost, czego nie zdążyłeś sprawdzić.`;
 
 // Jeden endpoint agenta (lekcja 3, W3):
 // - mode "chat": rozmowa ze streamingiem i narzędziami,
@@ -107,6 +114,8 @@ export async function POST(req: Request) {
   };
   nazwyNarzedzi.push(...Object.keys(tools));
 
+  let dotarlDoLimitu = false;
+  let liczbaKrokow = 0;
   const result = streamText({
     model: openrouter.chat(model),
     instructions: STUDIO_NOVA_INSTRUCTIONS,
@@ -114,6 +123,13 @@ export async function POST(req: Request) {
     messages: await convertToModelMessages(messages, { tools }),
     tools,
     stopWhen: isStepCount(LIMIT_KROKOW),
+    // Pętla ReAct: przed każdym krokiem sprawdzamy, czy to już ostatni dozwolony.
+    // Jeśli tak, wyłączamy narzędzia i każemy podsumować — zamiast pustej odpowiedzi.
+    prepareStep: async ({ stepNumber }) => {
+      if (stepNumber < LIMIT_KROKOW - 1) return {};
+      dotarlDoLimitu = true;
+      return { toolChoice: "none", instructions: STUDIO_NOVA_INSTRUCTIONS + INSTRUKCJA_OSTATNIEGO_KROKU };
+    },
   });
 
   return createUIMessageStreamResponse({
@@ -122,7 +138,11 @@ export async function POST(req: Request) {
       sendSources: true,
       messageMetadata: ({ part }) => {
         if (part.type === "start") return { createdAt: Date.now() };
-        if (part.type === "finish-step") return { model: part.response.modelId };
+        if (part.type === "finish-step") {
+          liczbaKrokow += 1;
+          return { model: part.response.modelId, kroki: liczbaKrokow };
+        }
+        if (part.type === "finish") return { kroki: liczbaKrokow, limitKrokow: LIMIT_KROKOW, dotarlDoLimitu };
         return undefined;
       },
       onError: (error) => {

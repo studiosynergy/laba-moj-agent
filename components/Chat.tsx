@@ -62,6 +62,59 @@ function czytajJakoDataUrl(file: File) {
   });
 }
 
+// Pogrubienie **tak** jako <b> — bez biblioteki Markdown i bez wstawiania HTML.
+function Tekst({ tekst }: { tekst: string }) {
+  const kawalki = tekst.split(/\*\*(.+?)\*\*/g);
+  return <>{kawalki.map((k, i) => (i % 2 === 1 ? <b key={i}>{k}</b> : k))}</>;
+}
+
+// Lekcja 4, W2: kroki pętli ReAct nad odpowiedzią, np. „1. czas → 2. pogoda”.
+// Krok zaczyna się od części step-start; w jednym kroku może być kilka narzędzi.
+function nazwaNarzedzia(part: UIMessage["parts"][number]) {
+  if (isToolUIPart(part)) return getToolName(part);
+  return null;
+}
+
+function Kroki({ message }: { message: UIMessage }) {
+  if (message.role !== "assistant") return null;
+  const kroki: string[][] = [];
+  for (const part of message.parts) {
+    if (part.type === "step-start") kroki.push([]);
+    const nazwa = nazwaNarzedzia(part);
+    if (nazwa) {
+      if (kroki.length === 0) kroki.push([]);
+      kroki[kroki.length - 1].push(nazwa);
+    }
+  }
+  // Pokazujemy tylko kroki z narzędziami; ostatni krok (sama odpowiedź) nie ma narzędzia.
+  const zNarzedziami = kroki.filter((k) => k.length > 0);
+  if (zNarzedziami.length < 2) return null;
+  const opis = (lista: string[]) => {
+    const licz = new Map<string, number>();
+    for (const n of lista) licz.set(n, (licz.get(n) ?? 0) + 1);
+    return [...licz].map(([n, ile]) => (ile > 1 ? `${n} ×${ile}` : n)).join(" + ");
+  };
+  return (
+    <ol className="kroki" aria-label="Kroki agenta">
+      {zNarzedziami.map((k, i) => (
+        <li key={i}>
+          <span className="nr">{i + 1}.</span> {opis(k)}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Limit({ message }: { message: UIMessage }) {
+  const meta = message.metadata as { dotarlDoLimitu?: boolean; limitKrokow?: number } | undefined;
+  if (message.role !== "assistant" || !meta?.dotarlDoLimitu) return null;
+  return (
+    <p className="limit">
+      ⏸ Zatrzymałem się po {meta.limitKrokow} krokach. Poniżej to, co udało się ustalić.
+    </p>
+  );
+}
+
 function Model({ message }: { message: UIMessage }) {
   const model = (message.metadata as { model?: string } | undefined)?.model;
   if (message.role !== "assistant" || !model) return null;
@@ -242,8 +295,10 @@ export default function Chat() {
               <div className={`message ${message.role}`}>
                 <strong>{message.role === "user" ? "Ty" : "AI"}</strong>
                 <Etykiety message={message} />
+                <Kroki message={message} />
+                <Limit message={message} />
                 {message.parts.map((part, i) => {
-                  if (part.type === "text") return <p key={`${message.id}-${i}`}>{part.text}</p>;
+                  if (part.type === "text") return <p key={`${message.id}-${i}`}><Tekst tekst={part.text} /></p>;
                   // Obraz z narzędzia agenta: pokazujemy go w rozmowie.
                   if (isToolUIPart(part) && getToolName(part) === "generujObraz") {
                     if (part.state !== "output-available") {

@@ -2,7 +2,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import { MAX_OPIS_OBRAZU, generujObraz } from "./obrazy";
 import { pobierzObrazy } from "./pobieranie";
-import { czas, pogoda, swieta, waluty, wikipedia } from "./zrodla";
+import { czas, czasPolski, pogoda, swieta, waluty, wikipedia } from "./zrodla";
 
 // Własne narzędzie (function calling).
 // description + inputSchema = to, co widzi model.
@@ -126,7 +126,7 @@ export const notatki = tool({
       if (notatkiWPamieci.length >= MAX_NOTATEK) {
         return { ok: false as const, blad: `Limit ${MAX_NOTATEK} notatek osiągnięty. Notatki znikną po restarcie serwera.` };
       }
-      notatkiWPamieci.push({ tresc, zapisano: new Date().toISOString() });
+      notatkiWPamieci.push({ tresc, zapisano: czasPolski() });
     }
     return {
       ok: true as const,
@@ -153,7 +153,7 @@ export function narzedzieDiagnostyki(opcje: { model: string; narzedzia: () => st
       narzedzia: opcje.narzedzia(),
       limitKrokow: opcje.limitKrokow,
       ustawienia: Object.fromEntries(WYMAGANE_ZMIENNE.map((n) => [n, process.env[n] ? "tak" : "nie"])),
-      sprawdzono: new Date().toISOString(),
+      sprawdzono: czasPolski(),
     }),
   });
 }
@@ -232,7 +232,7 @@ export const szukajObrazu = tool({
       if (obrazy.length === 0) {
         return { ok: false as const, blad: `Nie znalazłem obrazków dla tematu „${temat}”. Spróbuj innych słów.` };
       }
-      return { ok: true as const, temat, obrazy, pobrano: new Date().toISOString() };
+      return { ok: true as const, temat, obrazy, pobrano: czasPolski() };
     } catch {
       return { ok: false as const, blad: "Wyszukiwarka obrazów nie odpowiedziała na czas. Spróbuj ponownie." };
     }
