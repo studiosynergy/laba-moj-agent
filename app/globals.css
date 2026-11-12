@@ -30,9 +30,18 @@
   --fiolet-d: #6e4fe0;
   /* role w aplikacji */
   --akcent: var(--tusz);          /* przyciski: tusz, jak na stronie */
+  --akcent-tekst: #ffffff;
   --akcent-ciemny: #000000;
   --akcent-jasny: var(--fiolet-l);
-  --link: var(--fiolet-d);        /* fiolet jako kolor liter tylko w ciemnej wersji */
+  --link: var(--fiolet-d);        /* na jasnym tle fiolet ciemny; zwykły fiolet za słaby */
+  --link-hover: var(--tusz);
+  --dymek-ty: var(--tusz);
+  --dymek-ty-tekst: #ffffff;
+  --dymek-ty-podpis: var(--szalwia);
+  --obwodka-pola: var(--tusz);
+  --szkic-tlo: var(--fiolet-l);
+  --drugi-hover-tlo: var(--fiolet-l);
+  --drugi-hover-tekst: var(--tusz);
   --tlo: var(--ecru);
   --karta: #ffffff;
   --tekst: var(--tusz);
@@ -43,6 +52,72 @@
   --promien: 18px;
   --cien: 0 1px 2px rgba(21, 19, 28, 0.05), 0 6px 20px rgba(21, 19, 28, 0.06);
 }
+
+/* --- Tryb ciemny ---
+   Domyślnie zgodny z systemem; przełącznik w nagłówku ustawia data-theme na <html>. */
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { color-scheme: dark; }
+}
+:root[data-theme="dark"] {
+  --tlo: #15131c;                 /* tusz AIBP jako tło */
+  --karta: #211e2b;
+  --tekst: #f8f7f4;               /* ecru */
+  --tekst-2: rgba(255, 255, 255, 0.72);
+  --ramka: #363244;
+  --akcent: var(--szalwia);       /* przyciski: szałwia z tuszem */
+  --akcent-tekst: var(--tusz);
+  --akcent-ciemny: #c4ebab;
+  --akcent-jasny: rgba(169, 140, 240, 0.16);
+  --link: var(--fiolet);          /* zwykły fiolet działa na ciemnym */
+  --link-hover: #c9b8f7;
+  --dymek-ty: #2f2a42;
+  --dymek-ty-tekst: #f8f7f4;
+  --dymek-ty-podpis: var(--szalwia);
+  --obwodka-pola: var(--szalwia);
+  --szkic-tlo: rgba(169, 140, 240, 0.16);
+  --drugi-hover-tlo: rgba(214, 243, 195, 0.12);
+  --drugi-hover-tekst: var(--szalwia);
+  --blad: #ffb4a8;
+  --blad-tlo: #3d1d1b;
+  --cien: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --tlo: #15131c;                 /* tusz AIBP jako tło */
+    --karta: #211e2b;
+    --tekst: #f8f7f4;               /* ecru */
+    --tekst-2: rgba(255, 255, 255, 0.72);
+    --ramka: #363244;
+    --akcent: var(--szalwia);       /* przyciski: szałwia z tuszem */
+    --akcent-tekst: var(--tusz);
+    --akcent-ciemny: #c4ebab;
+    --akcent-jasny: rgba(169, 140, 240, 0.16);
+    --link: var(--fiolet);          /* zwykły fiolet działa na ciemnym */
+    --link-hover: #c9b8f7;
+    --dymek-ty: #2f2a42;
+    --dymek-ty-tekst: #f8f7f4;
+    --dymek-ty-podpis: var(--szalwia);
+    --obwodka-pola: var(--szalwia);
+    --szkic-tlo: rgba(169, 140, 240, 0.16);
+    --drugi-hover-tlo: rgba(214, 243, 195, 0.12);
+    --drugi-hover-tekst: var(--szalwia);
+    --blad: #ffb4a8;
+    --blad-tlo: #3d1d1b;
+    --cien: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
+  }
+}
+
+/* Przełącznik trybu w nagłówku */
+.akcje { display: flex; align-items: center; gap: 8px; flex: none; }
+.przelacznik-trybu {
+  width: 38px; height: 38px; padding: 0; font-size: 17px; line-height: 1;
+  display: grid; place-items: center; cursor: pointer;
+  background: var(--karta); color: var(--tekst);
+  border: 1px solid var(--ramka); border-radius: 10px;
+}
+.przelacznik-trybu:hover { border-color: var(--szalwia); }
 
 * { box-sizing: border-box; }
 
@@ -57,7 +132,7 @@ body {
 }
 
 a { color: var(--link); }
-a:hover { color: var(--tusz); }
+a:hover { color: var(--link-hover); }
 
 /* --- Układ strony --- */
 .chat {
@@ -117,7 +192,7 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
   border: 0;
   border-radius: 999px;
 }
-.tryby button.aktywny { background: var(--tusz); color: #fff; }
+.tryby button.aktywny { background: var(--akcent); color: var(--akcent-tekst); }
 
 /* --- Rozmowa --- */
 .messages {
@@ -153,16 +228,16 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
   border: 1px solid var(--ramka);
   border-bottom-left-radius: 4px;
 }
-.message.assistant strong { color: var(--fiolet-d); }
+.message.assistant strong { color: var(--link); }
 
 .message.user {
   align-self: flex-end;
-  background: var(--tusz);
-  color: #fff;
+  background: var(--dymek-ty);
+  color: var(--dymek-ty-tekst);
   border-bottom-right-radius: 4px;
 }
-.message.user strong { color: var(--szalwia); }
-.message.user a { color: var(--szalwia); }
+.message.user strong { color: var(--dymek-ty-podpis); }
+.message.user a { color: var(--dymek-ty-podpis); }
 
 /* Stan „agent pisze…” z animowanymi kropkami */
 .waiting { color: var(--tekst-2); font-style: italic; margin: 0; }
@@ -228,7 +303,7 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .composer input:focus,
 .analiza-form textarea:focus {
   outline: none;
-  border-color: var(--tusz);
+  border-color: var(--obwodka-pola);
   box-shadow: 0 0 0 4px var(--szalwia); /* delikatna poświata szałwii */
 }
 
@@ -242,13 +317,13 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
   border: 1px solid var(--akcent);
   border-radius: 12px;
   background: var(--akcent);
-  color: #fff;
+  color: var(--akcent-tekst);
   cursor: pointer;
   white-space: nowrap;
 }
 .composer button:hover:not(:disabled) { background: var(--akcent-ciemny); border-color: var(--akcent-ciemny); }
 .composer button.drugi { background: var(--karta); color: var(--akcent); }
-.composer button.drugi:hover:not(:disabled) { background: var(--fiolet-l); color: var(--tusz); }
+.composer button.drugi:hover:not(:disabled) { background: var(--drugi-hover-tlo); color: var(--drugi-hover-tekst); }
 .composer button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .topbar .link,
@@ -262,13 +337,13 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
   border-radius: 10px;
   cursor: pointer;
 }
-.topbar .link:hover { color: var(--tusz); border-color: var(--tusz); }
+.topbar .link:hover { color: var(--tekst); border-color: var(--tekst); }
 
 .dodaj-zdjecie {
   cursor: pointer;
   font-size: 14px;
   font-weight: 600;
-  color: var(--fiolet-d);
+  color: var(--link);
   padding: 10px 12px;
   border-radius: 12px;
   white-space: nowrap;
@@ -364,7 +439,7 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .analiza dt { font-size: 12px; font-weight: 600; color: var(--tekst-2); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 16px; }
 .analiza dt:first-child { margin-top: 0; }
 .analiza dd { margin: 4px 0 0; }
-.analiza .szkic { white-space: pre-wrap; padding: 10px 14px; background: var(--fiolet-l); border-radius: 10px; }
+.analiza .szkic { white-space: pre-wrap; padding: 10px 14px; background: var(--szkic-tlo); border-radius: 10px; }
 .analiza .pilne { color: var(--blad); font-weight: 600; }
 
 /* --- Ekran logowania --- */

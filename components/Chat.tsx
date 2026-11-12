@@ -4,6 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import Analiza from "@/components/Analiza";
+import PrzelacznikTrybu from "@/components/PrzelacznikTrybu";
 import { DOZWOLONE_TYPY, MAX_OPIS_OBRAZU, MAX_ROZMIAR_B } from "@/lib/obrazy";
 import { DefaultChatTransport, getToolName, isToolUIPart, type UIMessage } from "ai";
 
@@ -194,9 +195,12 @@ export default function Chat() {
           <h1>AI Business Partners</h1>
           <p className="podtytul">Szkice odpowiedzi dla klientów — do sprawdzenia przez pracownika</p>
         </div>
-        <button type="button" className="link" onClick={logout}>
-          Wyjdź
-        </button>
+        <div className="akcje">
+          <PrzelacznikTrybu />
+          <button type="button" className="link" onClick={logout}>
+            Wyjdź
+          </button>
+        </div>
       </header>
 
       <nav className="tryby" aria-label="Tryb pracy">
