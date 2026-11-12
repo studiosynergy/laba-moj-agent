@@ -1,7 +1,7 @@
 // Lekcja 4, W3: asystent podróży. Pięć kart z tych samych funkcji, z których korzystają narzędzia agenta
 // (lib/zrodla.ts). Każda karta ma własny stan: jedno źródło może zawieść, pozostałe działają dalej.
 // Nigdy nie wstawiamy danych zastępczych ani wymyślonych.
-import { czasPolski, czasWStrefie, dzisiaj, pogoda, swieta, waluty, wikipedia, znajdzMiasto } from "./zrodla";
+import { czasPolski, czasWStrefie, dzisiaj, miejscePoId, pogodaDlaMiejsca, swieta, type Miejsce, waluty, wikipedia, znajdzMiasto } from "./zrodla";
 
 export type Karta = {
   klucz: "pogoda" | "waluty" | "swieta" | "wikipedia" | "czas";
@@ -16,7 +16,7 @@ export type Karta = {
 };
 
 export type Dashboard =
-  | { ok: true; miasto: string; kraj: string; kodKraju: string; data: string; karty: Karta[] }
+  | { ok: true; id: number; miasto: string; region: string; kraj: string; kodKraju: string; data: string; karty: Karta[] }
   | { ok: false; blad: string };
 
 // Waluta kraju (ISO 3166 → ISO 4217). Stała lista najczęstszych kierunków; brak na liście = karta „Brak danych”.
@@ -38,8 +38,8 @@ function dwaZdania(tekst: string) {
   return zdania.slice(0, 2).join("").trim();
 }
 
-async function kartaPogody(miasto: string, data: string): Promise<Karta> {
-  const p = await pogoda(miasto, data);
+async function kartaPogody(m: Miejsce, data: string): Promise<Karta> {
+  const p = await pogodaDlaMiejsca(m, data);
   if (!p.ok) return brak("pogoda", "Pogoda", "Open-Meteo", p.blad);
   return {
     klucz: "pogoda", tytul: "Pogoda", stan: "ok",
@@ -111,10 +111,11 @@ const TYTULY: Record<Karta["klucz"], [string, string]> = {
   wikipedia: ["O mieście", "Wikipedia (pl)"], czas: ["Czas na miejscu", "zegar serwera"],
 };
 
-export async function zbierzDashboard(miasto: string, data?: string): Promise<Dashboard> {
+export async function zbierzDashboard(miasto: string, data?: string, id?: number): Promise<Dashboard> {
   let m;
   try {
-    m = await znajdzMiasto(miasto);
+    // Miejsce wybrane z listy podpowiedzi idzie po identyfikatorze; wpisane ręcznie — po nazwie.
+    m = id ? await miejscePoId(id) : await znajdzMiasto(miasto);
   } catch {
     return { ok: false, blad: "Wyszukiwarka miast nie odpowiada. Spróbuj odświeżyć." };
   }
@@ -123,7 +124,7 @@ export async function zbierzDashboard(miasto: string, data?: string): Promise<Da
 
   // allSettled: wyjątek w jednym źródle nie psuje pozostałych kart.
   const wyniki = await Promise.allSettled([
-    kartaPogody(m.nazwa, dzien),
+    kartaPogody(m, dzien),
     kartaWalut(m.kodKraju),
     kartaSwiat(m.kodKraju, dzien),
     kartaWiki(m.nazwa),
@@ -134,5 +135,5 @@ export async function zbierzDashboard(miasto: string, data?: string): Promise<Da
     const klucz = KOLEJNOSC[i];
     return brak(klucz, TYTULY[klucz][0], TYTULY[klucz][1], "Źródło nie odpowiada.");
   });
-  return { ok: true, miasto: m.nazwa, kraj: m.kraj, kodKraju: m.kodKraju, data: dzien, karty };
+  return { ok: true, id: m.id, miasto: m.nazwa, region: m.region, kraj: m.kraj, kodKraju: m.kodKraju, data: dzien, karty };
 }

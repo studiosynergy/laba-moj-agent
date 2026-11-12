@@ -61,24 +61,51 @@ export function dzisiaj(strefa = "Europe/Warsaw") {
 }
 
 // ─── Geokodowanie (Open-Meteo): nazwa miasta → współrzędne, kraj, strefa ───
-export type Miejsce = { nazwa: string; kraj: string; kodKraju: string; lat: number; lon: number; strefa: string };
+export type Miejsce = {
+  id: number; nazwa: string; region: string; kraj: string; kodKraju: string;
+  lat: number; lon: number; strefa: string; populacja: number | null;
+};
 
-export async function znajdzMiasto(miasto: string, sygnal?: AbortSignal): Promise<Miejsce | null> {
-  const adres =
-    "https://geocoding-api.open-meteo.com/v1/search?count=1&language=pl&format=json&name=" + encodeURIComponent(miasto);
-  const dane = await pobierzJson<{
-    results?: { name: string; country?: string; country_code?: string; latitude: number; longitude: number; timezone?: string }[];
-  }>(adres, "Wyszukiwarka miast Open-Meteo", sygnal);
-  const m = dane?.results?.[0];
-  if (!m) return null;
+type MiejsceApi = {
+  id: number; name: string; admin1?: string; country?: string; country_code?: string;
+  latitude: number; longitude: number; timezone?: string; population?: number;
+};
+
+const GEO = "https://geocoding-api.open-meteo.com/v1";
+
+function naMiejsce(m: MiejsceApi): Miejsce {
   return {
+    id: m.id,
     nazwa: m.name,
+    region: m.admin1 ?? "",
     kraj: m.country ?? "",
     kodKraju: (m.country_code ?? "").toUpperCase(),
     lat: m.latitude,
     lon: m.longitude,
     strefa: m.timezone ?? "UTC",
+    populacja: m.population ?? null,
   };
+}
+
+/** Podpowiedzi miast do listy wyboru: najwyżej 6 wyników, także dla niepełnej nazwy („Marb”). */
+export async function szukajMiast(fraza: string, sygnal?: AbortSignal): Promise<Miejsce[]> {
+  const dane = await pobierzJson<{ results?: MiejsceApi[] }>(
+    `${GEO}/search?count=6&language=pl&format=json&name=${encodeURIComponent(fraza)}`,
+    "Wyszukiwarka miast Open-Meteo",
+    sygnal,
+  );
+  return (dane?.results ?? []).map(naMiejsce);
+}
+
+/** Miejsce wybrane z listy — po identyfikatorze, bez ponownego zgadywania po nazwie. */
+export async function miejscePoId(id: number, sygnal?: AbortSignal): Promise<Miejsce | null> {
+  const m = await pobierzJson<MiejsceApi>(`${GEO}/get?language=pl&id=${id}`, "Wyszukiwarka miast Open-Meteo", sygnal);
+  return m?.id ? naMiejsce(m) : null;
+}
+
+/** Nazwa wpisana bez wyboru z listy: bierzemy pierwszy (najlepiej pasujący) wynik. */
+export async function znajdzMiasto(miasto: string, sygnal?: AbortSignal): Promise<Miejsce | null> {
+  return (await szukajMiast(miasto, sygnal))[0] ?? null;
 }
 
 // ─── 1. Pogoda (Open-Meteo) ───
@@ -91,14 +118,26 @@ const OPISY_WMO: Record<number, string> = {
   85: "przelotny śnieg", 86: "intensywny przelotny śnieg", 95: "burza", 96: "burza z gradem", 99: "silna burza z gradem",
 };
 
-export async function pogoda(miasto: string, data?: string, sygnal?: AbortSignal) {
-  type T = Wynik<{
-    miasto: string; kraj: string; data: string; opis: string;
-    temperaturaMax: string; temperaturaMin: string; szansaOpadow: string; wiatrMax: string;
-  }>;
+type WynikPogody = Wynik<{
+  miasto: string; kraj: string; data: string; opis: string;
+  temperaturaMax: string; temperaturaMin: string; szansaOpadow: string; wiatrMax: string;
+}>;
+
+/** Pogoda dla miasta podanego nazwą (narzędzie agenta). */
+export async function pogoda(miasto: string, data?: string, sygnal?: AbortSignal): Promise<WynikPogody> {
   try {
     const m = await znajdzMiasto(miasto, sygnal);
-    if (!m) return { ok: false, blad: `Nie znalazłem miasta „${miasto}”. Sprawdź nazwę.` } as T;
+    if (!m) return { ok: false, blad: `Nie znalazłem miasta „${miasto}”. Sprawdź nazwę.` };
+    return await pogodaDlaMiejsca(m, data, sygnal);
+  } catch (e) {
+    return bladZ(e);
+  }
+}
+
+/** Pogoda dla już ustalonego miejsca (dashboard) — po współrzędnych, bez ponownego szukania po nazwie. */
+export async function pogodaDlaMiejsca(m: Miejsce, data?: string, sygnal?: AbortSignal): Promise<WynikPogody> {
+  type T = WynikPogody;
+  try {
     const dzien = data ?? dzisiaj(m.strefa);
     const dni = Math.round((Date.parse(dzien) - Date.parse(dzisiaj(m.strefa))) / 86_400_000);
     if (Number.isNaN(dni) || dni < 0 || dni > 15) {

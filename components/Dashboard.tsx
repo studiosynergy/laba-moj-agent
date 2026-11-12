@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PrzelacznikTrybu from "@/components/PrzelacznikTrybu";
 import type { Dashboard as DaneDashboardu, Karta } from "@/lib/dashboard";
 
@@ -65,6 +65,14 @@ function KartaWidok({ ikona, tytul, karta, laduje }: { ikona: string; tytul: str
   );
 }
 
+type Podpowiedz = { id: number; nazwa: string; region: string; kraj: string; populacja: number | null };
+
+function opisMiejsca(p: Podpowiedz) {
+  const gdzie = [p.region, p.kraj].filter(Boolean).join(", ");
+  const ludzie = p.populacja ? ` · ${Math.round(p.populacja / 1000).toLocaleString("pl-PL")} tys.` : "";
+  return `${gdzie}${ludzie}`;
+}
+
 export default function Dashboard() {
   const router = useRouter();
   const [miasto, setMiasto] = useState("");
@@ -73,6 +81,44 @@ export default function Dashboard() {
   const [blad, setBlad] = useState("");
   const [laduje, setLaduje] = useState(false);
   const [podsumowanie, setPodsumowanie] = useState<Podsumowanie | null>(null);
+  // Lista podpowiedzi miast: wybór z listy = konkretne miejsce (id), bez zgadywania po nazwie.
+  const [wybrane, setWybrane] = useState<Podpowiedz | null>(null);
+  const [podpowiedzi, setPodpowiedzi] = useState<Podpowiedz[]>([]);
+  const [otwarta, setOtwarta] = useState(false);
+  const [aktywna, setAktywna] = useState(-1);
+  const [szukam, setSzukam] = useState(false);
+  const ostatnieZapytanie = useRef(0);
+
+  useEffect(() => {
+    const fraza = miasto.trim();
+    if (wybrane || fraza.length < 2) {
+      setPodpowiedzi([]);
+      return;
+    }
+    const nr = ++ostatnieZapytanie.current;
+    const czekaj = setTimeout(async () => {
+      setSzukam(true);
+      try {
+        const res = await fetch(`/api/dashboard/miasta?q=${encodeURIComponent(fraza)}`);
+        const j = await res.json().catch(() => ({}));
+        if (nr !== ostatnieZapytanie.current) return; // starsza odpowiedź — pomijamy
+        setPodpowiedzi(j.ok ? j.miasta : []);
+        setAktywna(-1);
+      } catch {
+        if (nr === ostatnieZapytanie.current) setPodpowiedzi([]);
+      } finally {
+        if (nr === ostatnieZapytanie.current) setSzukam(false);
+      }
+    }, 250);
+    return () => clearTimeout(czekaj);
+  }, [miasto, wybrane]);
+
+  function wybierz(p: Podpowiedz) {
+    setWybrane(p);
+    setMiasto(p.nazwa);
+    setOtwarta(false);
+    setPodpowiedzi([]);
+  }
 
   async function podsumuj(d: Dane) {
     setPodsumowanie({ stan: "laduje" });
@@ -95,8 +141,9 @@ export default function Dashboard() {
     }
   }
 
-  async function sprawdz(cel = miasto, dzien = data) {
+  async function sprawdz(cel = miasto, dzien = data, id = wybrane?.id) {
     if (!cel.trim() || laduje) return;
+    setOtwarta(false);
     setLaduje(true);
     setBlad("");
     setPodsumowanie(null);
@@ -104,7 +151,7 @@ export default function Dashboard() {
       const res = await fetch("/api/dashboard", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ miasto: cel.trim(), data: dzien || undefined }),
+        body: JSON.stringify({ miasto: cel.trim(), data: dzien || undefined, id }),
       });
       if (res.status === 401) return router.refresh();
       const j = (await res.json().catch(() => ({ ok: false, blad: "Nieczytelna odpowiedź serwera." }))) as DaneDashboardu;
@@ -153,10 +200,67 @@ export default function Dashboard() {
           void sprawdz();
         }}
       >
-        <label className="pole">
-          <span>Dokąd jedziesz?</span>
-          <input value={miasto} onChange={(e) => setMiasto(e.target.value)} placeholder="np. Lizbona" maxLength={80} />
-        </label>
+        <div className="pole pole-miasto">
+          <label htmlFor="miasto">Dokąd jedziesz?</label>
+          <input
+            id="miasto"
+            value={miasto}
+            placeholder="np. Lizbona"
+            maxLength={80}
+            autoComplete="off"
+            role="combobox"
+            aria-expanded={otwarta && podpowiedzi.length > 0}
+            aria-controls="lista-miast"
+            aria-activedescendant={aktywna >= 0 ? `miasto-${aktywna}` : undefined}
+            onChange={(e) => {
+              setMiasto(e.target.value);
+              setWybrane(null); // zmiana tekstu = nowe szukanie
+              setOtwarta(true);
+            }}
+            onFocus={() => setOtwarta(true)}
+            onBlur={() => setTimeout(() => setOtwarta(false), 150)}
+            onKeyDown={(e) => {
+              if (!otwarta || podpowiedzi.length === 0) return;
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setAktywna((a) => Math.min(a + 1, podpowiedzi.length - 1));
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setAktywna((a) => Math.max(a - 1, 0));
+              } else if (e.key === "Enter" && aktywna >= 0) {
+                e.preventDefault();
+                wybierz(podpowiedzi[aktywna]);
+              } else if (e.key === "Escape") {
+                setOtwarta(false);
+              }
+            }}
+          />
+          {wybrane && <small className="wybrane">✓ {opisMiejsca(wybrane)}</small>}
+          {otwarta && !wybrane && miasto.trim().length >= 2 && (
+            <ul id="lista-miast" className="podpowiedzi" role="listbox">
+              {podpowiedzi.map((p, i) => (
+                <li
+                  key={p.id}
+                  id={`miasto-${i}`}
+                  role="option"
+                  aria-selected={i === aktywna}
+                  className={i === aktywna ? "aktywna" : undefined}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    wybierz(p);
+                  }}
+                >
+                  <strong>{p.nazwa}</strong>
+                  <span>{opisMiejsca(p)}</span>
+                </li>
+              ))}
+              {!szukam && podpowiedzi.length === 0 && (
+                <li className="brak-wynikow">Nie znalazłem takiego miejsca — sprawdź pisownię.</li>
+              )}
+              {szukam && podpowiedzi.length === 0 && <li className="brak-wynikow">Szukam…</li>}
+            </ul>
+          )}
+        </div>
         <label className="pole">
           <span>Kiedy?</span>
           <input type="date" value={data} onChange={(e) => setData(e.target.value)} />
@@ -165,7 +269,7 @@ export default function Dashboard() {
           {laduje ? "Sprawdzam…" : "Sprawdź"}
         </button>
         {dane && (
-          <button type="button" className="drugi" disabled={laduje} onClick={() => void sprawdz(dane.miasto, dane.data)}>
+          <button type="button" className="drugi" disabled={laduje} onClick={() => void sprawdz(dane.miasto, dane.data, dane.id)}>
             Odśwież
           </button>
         )}
@@ -175,7 +279,7 @@ export default function Dashboard() {
 
       {dane && !laduje && (
         <p className="cel">
-          {dane.miasto}, {dane.kraj} · {dane.data}
+          {[dane.miasto, dane.region, dane.kraj].filter(Boolean).join(", ")} · {dane.data}
         </p>
       )}
 

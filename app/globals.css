@@ -548,3 +548,20 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 /* Dashboard: formularz nie przykleja się do dołu (to tylko w czacie), nagłówek zawsze nad treścią */
 .dashboard > .composer { position: static; margin: 0; padding: 0; background: none; }
 .topbar { z-index: 10; }
+
+/* Dashboard: lista podpowiedzi miast */
+.pole-miasto { position: relative; }
+.pole-miasto label { font-size: 13px; color: var(--tekst-2); }
+.wybrane { font-size: 12px; color: var(--szalwia-d); background: var(--szalwia); align-self: flex-start; padding: 1px 8px; border-radius: 999px; }
+.podpowiedzi {
+  position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0;
+  margin: 0; padding: 4px; list-style: none;
+  background: var(--karta); border: 1px solid var(--ramka); border-radius: 12px; box-shadow: var(--cien);
+  max-height: 320px; overflow-y: auto;
+}
+.podpowiedzi li { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.podpowiedzi li strong { font-size: 15px; color: var(--tekst); }
+.podpowiedzi li span { font-size: 12px; color: var(--tekst-2); }
+.podpowiedzi li.aktywna, .podpowiedzi li:hover { background: var(--szkic-tlo); }
+.podpowiedzi li.brak-wynikow { cursor: default; font-size: 13px; color: var(--tekst-2); }
+.podpowiedzi li.brak-wynikow:hover { background: none; }
