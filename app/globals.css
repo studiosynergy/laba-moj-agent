@@ -81,13 +81,18 @@ a:hover { color: var(--tusz); }
   gap: 12px;
   padding: 16px 0 12px;
   background: var(--tlo);
-  border-bottom: 1px solid var(--ramka);
+  border-bottom: 2px solid var(--szalwia); /* delikatny akcent szałwii */
 }
 .marka { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .marka { flex-direction: column; align-items: flex-start; gap: 2px; }
 /* Logo AIBP = sam napis (sygnatura), Onest 500 */
-.znak { font-weight: 500; letter-spacing: -0.02em; font-size: 13px; color: var(--tekst-2); white-space: nowrap; }
-h1 { margin: 0; font-size: 22px; line-height: 1.15; font-weight: 800; letter-spacing: -0.035em; }
+/* Nazwa firmy = logo AIBP: sam napis, Onest 500 */
+h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spacing: -0.035em; }
+/* Mała plakietka szałwii nad nazwą */
+.plakietka-asystent {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 1px 8px; border-radius: 999px; background: var(--szalwia); color: var(--szalwia-d);
+}
 /* Podświetlenie szałwią pod słowem (.hl z AIBP) */
 .hl { background: var(--szalwia); color: var(--tusz); padding: 0 0.14em; border-radius: 0.12em; }
 .podtytul { margin: 2px 0 0; font-size: 14px; color: var(--tekst-2); }
@@ -222,9 +227,9 @@ h1 { margin: 0; font-size: 22px; line-height: 1.15; font-weight: 800; letter-spa
 .analiza-form textarea { resize: vertical; }
 .composer input:focus,
 .analiza-form textarea:focus {
-  outline: 2px solid var(--akcent);
-  outline-offset: 1px;
-  border-color: transparent;
+  outline: none;
+  border-color: var(--tusz);
+  box-shadow: 0 0 0 4px var(--szalwia); /* delikatna poświata szałwii */
 }
 
 /* Przyciski: główny (kolor przewodni) i drugi (obrys) */
