@@ -28,8 +28,11 @@ async function pobierzJson<T>(adres: string, nazwaZrodla: string, sygnal?: Abort
     throw new BladZrodla(`Źródło nie odpowiada: ${nazwaZrodla} (limit ${LIMIT_CZASU_MS / 1000} s).`);
   }
   if (res.status === 404) return null; // „nie ma takiego” — obsługuje wywołujący
+  // 204 = źródło działa, ale nie ma danych (np. Nager.Date nie obsługuje danego kraju).
+  if (res.status === 204) throw new BladZrodla(`${nazwaZrodla} nie ma danych dla tego zapytania.`);
   if (!res.ok) throw new BladZrodla(`${nazwaZrodla} zwróciło błąd (kod ${res.status}). Spróbuj za chwilę.`);
   const tekst = await res.text();
+  if (!tekst.trim()) throw new BladZrodla(`${nazwaZrodla} nie ma danych dla tego zapytania.`);
   if (tekst.length > LIMIT_WIELKOSCI) throw new BladZrodla(`${nazwaZrodla} zwróciło za dużą odpowiedź.`);
   try {
     return JSON.parse(tekst) as T;

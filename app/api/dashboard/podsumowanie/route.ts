@@ -58,10 +58,13 @@ export async function POST(req: Request) {
       model: createOpenRouter({ apiKey }).chat(model),
       instructions: INSTRUKCJE,
       prompt: `Podróż: ${miasto}, ${data}.\n\nDane kart:\n${opis}`,
-      maxOutputTokens: 300,
+      // Model może zużywać część limitu na wewnętrzne rozumowanie — 300 ucinało tekst w pół zdania.
+      maxOutputTokens: 1500,
       abortSignal: AbortSignal.timeout(20_000),
     });
-    return Response.json({ ok: true, tekst: wynik.text.trim(), model: wynik.response.modelId });
+    // Gdy model mimo to skończy na limicie, mówimy to wprost zamiast urwanego zdania.
+    const tekst = wynik.finishReason === "length" ? `${wynik.text.trim()}… (podsumowanie ucięte przez limit długości)` : wynik.text.trim();
+    return Response.json({ ok: true, tekst, model: wynik.response.modelId });
   } catch {
     return Response.json({ ok: false, blad: "Agent nie przygotował podsumowania. Spróbuj odświeżyć." }, { status: 502 });
   }
