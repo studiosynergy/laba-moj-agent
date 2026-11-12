@@ -50,7 +50,10 @@ function KartaWidok({ ikona, tytul, karta, laduje }: { ikona: string; tytul: str
         </>
       )}
       {stan === "brak" && karta && (
-        <p className="karta-szczegol">{karta.blad} Spróbuj odświeżyć.</p>
+        <>
+          <p className="karta-wartosc karta-brak-tekst">Brak danych — spróbuj odświeżyć</p>
+          <p className="karta-szczegol">Powód: {karta.blad}</p>
+        </>
       )}
       {stan === "pusta" && <p className="karta-szczegol">Wpisz miasto i datę.</p>}
       {karta && !laduje && (

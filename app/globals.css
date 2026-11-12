@@ -544,3 +544,4 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 }
 .podsumowanie strong { font-size: 13px; color: var(--link); }
 .podsumowanie p { margin: 6px 0 0; }
+.karta-brak-tekst { font-size: 16px; color: var(--blad); }
