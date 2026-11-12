@@ -32,7 +32,14 @@ export default function Login() {
 
   return (
     <main className="chat login">
-      <h1>Wpisz hasło</h1>
+      <div className="login-karta">
+      <div className="marka">
+        <span className="logo" aria-hidden="true">N</span>
+        <div>
+          <h1>Asystent Studio Nova</h1>
+          <p className="podtytul">Wpisz hasło warsztatowe, żeby wejść</p>
+        </div>
+      </div>
       <form className="composer" onSubmit={onSubmit}>
         <input
           type="password"
@@ -47,6 +54,7 @@ export default function Login() {
         </button>
       </form>
       {error && <p className="error">{error}</p>}
+      </div>
     </main>
   );
 }

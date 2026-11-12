@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Mój chatbot",
+  title: "Asystent Studio Nova",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

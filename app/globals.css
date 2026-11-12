@@ -1,191 +1,368 @@
+/* Lekcja 4, W0: nowy wygląd. Jeden kolor przewodni (morski) dla Studio Nova. */
+:root {
+  --akcent: #0f766e;
+  --akcent-ciemny: #115e59;
+  --akcent-jasny: #e6f4f2;
+  --tlo: #f4f6f8;
+  --karta: #ffffff;
+  --tekst: #1c2430;
+  --tekst-2: #5b6573;
+  --ramka: #e2e6eb;
+  --blad: #b42318;
+  --blad-tlo: #fdecea;
+  --promien: 16px;
+  --cien: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 16px rgba(16, 24, 40, 0.06);
+}
+
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  background: #f5f5f7;
-  color: #1d1d1f;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  background: var(--tlo);
+  color: var(--tekst);
+  -webkit-font-smoothing: antialiased;
 }
 
+a { color: var(--akcent); }
+a:hover { color: var(--akcent-ciemny); }
+
+/* --- Układ strony --- */
 .chat {
-  max-width: 720px;
+  max-width: 760px;
   margin: 0 auto;
-  padding: 24px 16px;
+  padding: 0 16px;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-h1 { margin: 0; font-size: 28px; }
+/* --- Nagłówek --- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0 12px;
+  background: var(--tlo);
+  border-bottom: 1px solid var(--ramka);
+}
+.marka { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.logo {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--akcent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 18px;
+}
+h1 { margin: 0; font-size: 20px; line-height: 1.2; }
+.podtytul { margin: 2px 0 0; font-size: 14px; color: var(--tekst-2); }
 
+/* --- Przełącznik trybów --- */
+.tryby {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  align-self: flex-start;
+  background: var(--karta);
+  border: 1px solid var(--ramka);
+  border-radius: 999px;
+}
+.tryby button {
+  padding: 8px 16px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  background: none;
+  color: var(--tekst-2);
+  border: 0;
+  border-radius: 999px;
+}
+.tryby button.aktywny { background: var(--akcent); color: #fff; }
+
+/* --- Rozmowa --- */
 .messages {
   flex: 1;
-  min-height: 300px;
-  background: #fff;
-  border: 1px solid #ddd;
-  border-radius: 12px;
-  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 0 16px;
 }
 
-.empty { color: #888; margin: 0; }
-
-.composer { display: flex; gap: 8px; }
-
-.composer input {
-  flex: 1;
-  padding: 12px;
-  font-size: 16px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
+.empty {
+  margin: 48px auto 0;
+  max-width: 420px;
+  text-align: center;
+  color: var(--tekst-2);
 }
 
-.composer button {
-  padding: 12px 20px;
-  font-size: 16px;
-  border: 0;
-  border-radius: 8px;
-  background: #1d1d1f;
-  color: #fff;
-  cursor: pointer;
-}
+.wpis { display: flex; flex-direction: column; gap: 12px; }
 
-.message { margin-bottom: 12px; }
-.message strong { font-size: 13px; color: #666; }
+.message {
+  max-width: 85%;
+  padding: 12px 16px;
+  border-radius: var(--promien);
+  box-shadow: var(--cien);
+  overflow-wrap: anywhere;
+}
+.message strong { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 .message p { margin: 4px 0 0; white-space: pre-wrap; }
-.message.user p { color: #1d1d1f; }
-.message.assistant p { color: #0a3d91; }
 
-.waiting { color: #888; font-style: italic; }
-.error { color: #b00020; background: #fdecee; padding: 8px 12px; border-radius: 8px; }
-
-.composer button:disabled { opacity: 0.4; cursor: not-allowed; }
-
-.topbar { display: flex; align-items: center; justify-content: space-between; }
-.composer button.link, .topbar .link {
-  background: none; color: #555; border: 1px solid #ccc; border-radius: 8px;
-  padding: 8px 14px; font-size: 14px; cursor: pointer;
+.message.assistant {
+  align-self: flex-start;
+  background: var(--karta);
+  border: 1px solid var(--ramka);
+  border-bottom-left-radius: 4px;
 }
-.login { justify-content: center; min-height: 80vh; }
+.message.assistant strong { color: var(--akcent); }
 
-.tryby { display: flex; gap: 8px; }
-.tryby button {
-  padding: 8px 14px; font-size: 14px; cursor: pointer;
-  background: #fff; color: #555; border: 1px solid #ccc; border-radius: 8px;
+.message.user {
+  align-self: flex-end;
+  background: var(--akcent);
+  color: #fff;
+  border-bottom-right-radius: 4px;
 }
-.tryby button.aktywny { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
+.message.user strong { color: rgba(255, 255, 255, 0.8); }
+.message.user a { color: #fff; }
 
-.analiza { margin: 0; }
-.analiza dt { font-size: 13px; color: #666; margin-top: 14px; }
-.analiza dt:first-child { margin-top: 0; }
-.analiza dd { margin: 4px 0 0; }
-.analiza .szkic { white-space: pre-wrap; color: #0a3d91; }
-.analiza .pilne { color: #b00020; font-weight: 600; }
-
-.analiza-form { align-items: stretch; }
-.analiza-form textarea {
-  flex: 1; padding: 12px; font: inherit; font-size: 16px; resize: vertical;
-  border: 1px solid #ccc; border-radius: 8px;
+/* Stan „agent pisze…” z animowanymi kropkami */
+.waiting { color: var(--tekst-2); font-style: italic; margin: 0; }
+.messages > .waiting {
+  align-self: flex-start;
+  padding: 10px 16px;
+  background: var(--karta);
+  border: 1px solid var(--ramka);
+  border-radius: var(--promien);
+  border-bottom-left-radius: 4px;
 }
-
-/* Lekcja 3: źródła pod odpowiedzią */
-.zrodla {
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid rgba(127, 127, 127, 0.3);
-  font-size: 0.85rem;
+.messages > .waiting::after {
+  content: "";
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  animation: kropki 1.2s steps(4, end) infinite;
 }
-.zrodla ul {
-  margin: 0.25rem 0;
-  padding-left: 1.2rem;
-}
-.zrodla small {
-  opacity: 0.7;
+@keyframes kropki {
+  0% { content: ""; }
+  25% { content: "."; }
+  50% { content: ".."; }
+  75% { content: "..."; }
 }
 
-/* Lekcja 3: etykiety użytych narzędzi */
-.etykiety {
+.error {
+  color: var(--blad);
+  background: var(--blad-tlo);
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin: 0;
+}
+
+/* --- Pole wiadomości przyklejone na dole --- */
+.composer {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0.25rem 0;
+  align-items: center;
+  gap: 8px;
 }
-.etykieta {
-  font-size: 0.75rem;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  background: rgba(127, 127, 127, 0.15);
+.chat > .composer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 0 -16px;
+  padding: 12px 16px 16px;
+  background: linear-gradient(to top, var(--tlo) 80%, transparent);
+}
+.composer input,
+.analiza-form textarea {
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: 12px 14px;
+  font: inherit;
+  color: var(--tekst);
+  background: var(--karta);
+  border: 1px solid var(--ramka);
+  border-radius: 12px;
+  box-shadow: var(--cien);
+}
+.analiza-form { align-items: stretch; }
+.analiza-form textarea { resize: vertical; }
+.composer input:focus,
+.analiza-form textarea:focus {
+  outline: 2px solid var(--akcent);
+  outline-offset: 1px;
+  border-color: transparent;
 }
 
-/* Lekcja 3, W2: zdjęcia i obrazy */
-.composer {
-  flex-wrap: wrap;
-}
-.dodaj-zdjecie {
+/* Przyciski: główny (kolor przewodni) i drugi (obrys) */
+.composer button {
+  min-height: 46px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  border: 1px solid var(--akcent);
+  border-radius: 12px;
+  background: var(--akcent);
+  color: #fff;
   cursor: pointer;
-  align-self: center;
-  font-size: 0.9rem;
   white-space: nowrap;
 }
-.dodaj-zdjecie.wylaczone {
-  opacity: 0.5;
-  cursor: default;
+.composer button:hover:not(:disabled) { background: var(--akcent-ciemny); border-color: var(--akcent-ciemny); }
+.composer button.drugi { background: var(--karta); color: var(--akcent); }
+.composer button.drugi:hover:not(:disabled) { background: var(--akcent-jasny); color: var(--akcent-ciemny); }
+.composer button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.topbar .link,
+.composer button.link {
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 14px;
+  background: var(--karta);
+  color: var(--tekst-2);
+  border: 1px solid var(--ramka);
+  border-radius: 10px;
+  cursor: pointer;
 }
+.topbar .link:hover { color: var(--akcent); border-color: var(--akcent); }
+
+.dodaj-zdjecie {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--akcent);
+  padding: 10px 12px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.dodaj-zdjecie:hover { background: var(--akcent-jasny); }
+.dodaj-zdjecie.wylaczone { opacity: 0.5; cursor: default; }
+.dodaj-zdjecie.wylaczone:hover { background: none; }
+
+.zalacznik { font-size: 14px; color: var(--tekst-2); margin: -8px 0 8px; }
+.chat > .error { margin-bottom: 8px; }
+
+/* --- Etykiety narzędzi i źródła jako plakietki --- */
+.etykiety { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.etykieta {
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--akcent-jasny);
+  color: var(--akcent-ciemny);
+  border: 1px solid rgba(15, 118, 110, 0.2);
+}
+
+.zrodla {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ramka);
+  font-size: 13px;
+}
+.zrodla strong { color: var(--tekst-2); }
+.zrodla ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+  padding: 0;
+}
+.zrodla li a {
+  display: inline-block;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 10px;
+  border: 1px solid var(--ramka);
+  border-radius: 999px;
+  text-decoration: none;
+  background: var(--tlo);
+}
+.zrodla small { color: var(--tekst-2); }
+
+.model { display: block; margin-top: 8px; font-size: 12px; color: var(--tekst-2); }
+
+/* --- Zdjęcia i obrazy --- */
 .miniatura {
   max-width: 160px;
   max-height: 160px;
-  border-radius: 8px;
-  margin-top: 0.25rem;
+  border-radius: 10px;
+  margin-top: 6px;
   display: block;
 }
-.obraz {
-  max-width: 100%;
-  border-radius: 8px;
-  display: block;
-  margin-top: 0.25rem;
-}
-.model {
-  display: block;
-  margin-top: 0.35rem;
-  font-size: 0.75rem;
-  opacity: 0.6;
-}
-.opis-obrazu {
-  font-style: italic;
-  opacity: 0.8;
-}
-.zalacznik {
-  font-size: 0.85rem;
-  opacity: 0.8;
-}
+.obraz { max-width: 100%; border-radius: 10px; display: block; margin-top: 6px; }
+.opis-obrazu { font-style: italic; color: var(--tekst-2); }
 
-
-/* Narzędzie szukajObrazu (Openverse) */
 .galeria {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
 }
-.galeria figure {
-  margin: 0;
-}
+.galeria figure { margin: 0; }
 .galeria img {
   width: 100%;
   height: 140px;
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: 8px;
   display: block;
 }
-.galeria figcaption {
-  font-size: 0.7rem;
-  opacity: 0.7;
-  margin-top: 0.2rem;
-}
-
+.galeria figcaption { font-size: 11px; color: var(--tekst-2); margin-top: 4px; }
 /* Narzędzie pobierzObraz: szare tło, żeby białe logo też było widać */
-.galeria.pobrane img {
-  object-fit: contain;
-  background: #8a8a8a;
-  padding: 0.5rem;
+.galeria.pobrane img { object-fit: contain; background: #8a8a8a; padding: 8px; }
+
+/* --- Analiza wiadomości --- */
+.analiza {
+  margin: 0;
+  padding: 16px 20px;
+  background: var(--karta);
+  border: 1px solid var(--ramka);
+  border-radius: var(--promien);
+  box-shadow: var(--cien);
+}
+.analiza dt { font-size: 12px; font-weight: 600; color: var(--tekst-2); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 16px; }
+.analiza dt:first-child { margin-top: 0; }
+.analiza dd { margin: 4px 0 0; }
+.analiza .szkic { white-space: pre-wrap; padding: 10px 14px; background: var(--akcent-jasny); border-radius: 10px; }
+.analiza .pilne { color: var(--blad); font-weight: 600; }
+
+/* --- Ekran logowania --- */
+.login {
+  justify-content: center;
+  align-items: stretch;
+  max-width: 440px;
+}
+.login-karta {
+  padding: 28px 24px;
+  background: var(--karta);
+  border: 1px solid var(--ramka);
+  border-radius: 20px;
+  box-shadow: var(--cien);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.login .marka { margin-bottom: 4px; }
+.login .composer input { flex-basis: 100%; }
+.login .composer button { width: 100%; }
+
+/* --- Telefon --- */
+@media (max-width: 560px) {
+  .message { max-width: 92%; }
+  .topbar { padding-top: 12px; }
+  .podtytul { display: none; }
+  .composer button { flex: 1 1 auto; }
+  .dodaj-zdjecie { order: 3; }
 }

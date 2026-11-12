@@ -189,7 +189,13 @@ export default function Chat() {
   return (
     <main className="chat">
       <header className="topbar">
-        <h1>Mój chatbot</h1>
+        <div className="marka">
+          <span className="logo" aria-hidden="true">N</span>
+          <div>
+            <h1>Asystent Studio Nova</h1>
+            <p className="podtytul">Szkice odpowiedzi dla klientów — do sprawdzenia przez pracownika</p>
+          </div>
+        </div>
         <button type="button" className="link" onClick={logout}>
           Wyjdź
         </button>
@@ -219,7 +225,7 @@ export default function Chat() {
       ) : (
         <>
           <section className="messages" aria-label="Rozmowa">
-            {messages.length === 0 && <p className="empty">Tu pojawi się rozmowa.</p>}
+            {messages.length === 0 && <p className="empty">Napisz wiadomość albo wklej pytanie klienta. Tu pojawi się rozmowa.</p>}
 
             {pokazObrazy(0)}
             {messages.map((message, indeks) => (
@@ -314,7 +320,7 @@ export default function Chat() {
               </div>
             ))}
 
-            {status === "submitted" && <p className="waiting">AI pisze…</p>}
+            {status === "submitted" && <p className="waiting">Agent pisze</p>}
             {error && (
               <p className="error">{error.message || "Coś poszło nie tak. Spróbuj ponownie."}</p>
             )}
