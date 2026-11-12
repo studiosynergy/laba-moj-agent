@@ -14,7 +14,8 @@ export async function GET(req: Request) {
       id, nazwa, region, kraj, populacja,
     }));
     return Response.json({ ok: true, miasta });
-  } catch {
+  } catch (e) {
+    console.error("Podpowiedzi miast:", e);
     return Response.json({ ok: false, blad: "Wyszukiwarka miast nie odpowiada." }, { status: 502 });
   }
 }

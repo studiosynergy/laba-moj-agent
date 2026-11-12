@@ -87,6 +87,7 @@ export default function Dashboard() {
   const [otwarta, setOtwarta] = useState(false);
   const [aktywna, setAktywna] = useState(-1);
   const [szukam, setSzukam] = useState(false);
+  const [bladPodpowiedzi, setBladPodpowiedzi] = useState(false);
   const ostatnieZapytanie = useRef(0);
 
   useEffect(() => {
@@ -103,9 +104,13 @@ export default function Dashboard() {
         const j = await res.json().catch(() => ({}));
         if (nr !== ostatnieZapytanie.current) return; // starsza odpowiedź — pomijamy
         setPodpowiedzi(j.ok ? j.miasta : []);
+        setBladPodpowiedzi(!j.ok);
         setAktywna(-1);
       } catch {
-        if (nr === ostatnieZapytanie.current) setPodpowiedzi([]);
+        if (nr === ostatnieZapytanie.current) {
+          setPodpowiedzi([]);
+          setBladPodpowiedzi(true);
+        }
       } finally {
         if (nr === ostatnieZapytanie.current) setSzukam(false);
       }
@@ -255,7 +260,11 @@ export default function Dashboard() {
                 </li>
               ))}
               {!szukam && podpowiedzi.length === 0 && (
-                <li className="brak-wynikow">Nie znalazłem takiego miejsca — sprawdź pisownię.</li>
+                <li className="brak-wynikow">
+                  {bladPodpowiedzi
+                    ? "Wyszukiwarka miast nie odpowiada — możesz wpisać nazwę i kliknąć Sprawdź."
+                    : "Nie znalazłem takiego miejsca — sprawdź pisownię."}
+                </li>
               )}
               {szukam && podpowiedzi.length === 0 && <li className="brak-wynikow">Szukam…</li>}
             </ul>
