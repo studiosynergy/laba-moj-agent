@@ -24,18 +24,18 @@ import {
 } from "@/lib/narzedzia";
 import { analizujWiadomosc, zapytanieSchema } from "@/lib/analiza";
 import { DOZWOLONE_TYPY, MAX_ROZMIAR_B, rozmiarDataUrl } from "@/lib/obrazy";
+import {
+  LIMIT_CZASU_ZADANIA_MS,
+  LIMIT_KROKOW,
+  instrukcjaPodsumowania,
+  nowyStan,
+  powodZatrzymania,
+  zHamulcami,
+} from "@/lib/hamulce";
 
-export const maxDuration = 60;
-
-// Bezpiecznik (lekcja 4, W2): najwyżej tyle kroków modelu na jedno zadanie.
-// Krok = jedno wywołanie modelu; w jednym kroku model może poprosić o kilka narzędzi.
-const LIMIT_KROKOW = 6;
-
-// Ostatni dozwolony krok: bez narzędzi, model musi podsumować to, co już ustalił.
-const INSTRUKCJA_OSTATNIEGO_KROKU = `
-
-To ostatni dozwolony krok tego zadania (limit ${LIMIT_KROKOW} kroków). Nie używaj już narzędzi.
-Napisz krótko, co udało się ustalić na podstawie wyników narzędzi, i wprost, czego nie zdążyłeś sprawdzić.`;
+// Limit Vercela dla całego wywołania. Musi być dłuższy niż limit zadania agenta (60 s, lib/hamulce.ts),
+// żeby agent zdążył sam się zatrzymać i oddać wynik częściowy, zanim Vercel go utnie.
+export const maxDuration = 75;
 
 // Jeden endpoint agenta (lekcja 3, W3):
 // - mode "chat": rozmowa ze streamingiem i narzędziami,
@@ -96,7 +96,8 @@ export async function POST(req: Request) {
 
   // Lista nazw dla diagnostyki (uzupełniana niżej, żeby nie odwoływać się do tools w jego definicji).
   const nazwyNarzedzi: string[] = [];
-  const tools = {
+  const stan = nowyStan();
+  const tools = zHamulcami({
     // Gotowe narzędzie OpenRouter: wyszukiwanie wykonuje OpenRouter/Google.
     web_search: openrouter.tools.webSearch({ maxResults: 3, engine: "native" }),
     // Własne narzędzia: opis i kod w lib/narzedzia.ts, pobieranie danych w lib/zrodla.ts.
@@ -111,11 +112,12 @@ export async function POST(req: Request) {
     generujObraz: narzedzieObrazu(apiKey),
     szukajObrazu,
     pobierzObraz,
-  };
+  }, stan);
   nazwyNarzedzi.push(...Object.keys(tools));
 
-  let dotarlDoLimitu = false;
+  let zatrzymanie: string | null = null;
   let liczbaKrokow = 0;
+  let liczbaWywolan = 0;
   const result = streamText({
     model: openrouter.chat(model),
     instructions: STUDIO_NOVA_INSTRUCTIONS,
@@ -123,12 +125,16 @@ export async function POST(req: Request) {
     messages: await convertToModelMessages(messages, { tools }),
     tools,
     stopWhen: isStepCount(LIMIT_KROKOW),
-    // Pętla ReAct: przed każdym krokiem sprawdzamy, czy to już ostatni dozwolony.
-    // Jeśli tak, wyłączamy narzędzia i każemy podsumować — zamiast pustej odpowiedzi.
-    prepareStep: async ({ stepNumber }) => {
-      if (stepNumber < LIMIT_KROKOW - 1) return {};
-      dotarlDoLimitu = true;
-      return { toolChoice: "none", instructions: STUDIO_NOVA_INSTRUCTIONS + INSTRUKCJA_OSTATNIEGO_KROKU };
+    // Twardy limit czasu całego zadania: po 60 s przerywamy, nawet w trakcie kroku.
+    abortSignal: AbortSignal.any([req.signal, AbortSignal.timeout(LIMIT_CZASU_ZADANIA_MS)]),
+    // Pętla ReAct: przed każdym krokiem sprawdzamy hamulce (kroki, wywołania narzędzi, czas).
+    // Gdy któryś zadziała, wyłączamy narzędzia i każemy podsumować — zamiast pustej odpowiedzi.
+    prepareStep: async ({ stepNumber, steps }) => {
+      const wywolaniaWKrokach = steps.reduce((n, krok) => n + krok.toolCalls.length, 0);
+      const powod = powodZatrzymania(stepNumber, wywolaniaWKrokach, stan);
+      if (!powod) return {};
+      zatrzymanie = powod;
+      return { toolChoice: "none", instructions: STUDIO_NOVA_INSTRUCTIONS + instrukcjaPodsumowania(powod) };
     },
   });
 
@@ -142,7 +148,10 @@ export async function POST(req: Request) {
           liczbaKrokow += 1;
           return { model: part.response.modelId, kroki: liczbaKrokow };
         }
-        if (part.type === "finish") return { kroki: liczbaKrokow, limitKrokow: LIMIT_KROKOW, dotarlDoLimitu };
+        if (part.type === "tool-call") liczbaWywolan += 1;
+        if (part.type === "finish") {
+          return { kroki: liczbaKrokow, wywolania: liczbaWywolan, czasMs: Date.now() - stan.start, zatrzymanie };
+        }
         return undefined;
       },
       onError: (error) => {

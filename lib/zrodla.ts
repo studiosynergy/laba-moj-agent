@@ -3,13 +3,13 @@
 //
 // Wspólne granice każdego źródła (pilnuje ich kod, nie instrukcja dla modelu):
 // - stały, zatwierdzony serwer — adres zapytania budujemy sami, model podaje tylko parametry,
-// - limit czasu 8 s i limit wielkości odpowiedzi 300 KB,
+// - limit czasu 10 s i limit wielkości odpowiedzi 300 KB,
 // - zwracamy tylko potrzebne pola i godzinę pobrania,
 // - błąd = czytelny komunikat po polsku ({ ok: false, blad }), nigdy wyjątek aplikacji.
 
 export type Wynik<T> = ({ ok: true } & T & { zrodlo: string; pobrano: string }) | { ok: false; blad: string };
 
-const LIMIT_CZASU_MS = 8000;
+const LIMIT_CZASU_MS = 10_000; // W2 standard: 10 s na źródło
 const LIMIT_WIELKOSCI = 300_000;
 const NAGLOWKI = { "User-Agent": "laba-kurs-agent/1.0 (kurs LABA)", Accept: "application/json" };
 
@@ -25,7 +25,7 @@ async function pobierzJson<T>(adres: string, nazwaZrodla: string, sygnal?: Abort
       cache: "no-store",
     });
   } catch {
-    throw new BladZrodla(`${nazwaZrodla} nie odpowiada (limit ${LIMIT_CZASU_MS / 1000} s). Spróbuj za chwilę.`);
+    throw new BladZrodla(`Źródło nie odpowiada: ${nazwaZrodla} (limit ${LIMIT_CZASU_MS / 1000} s).`);
   }
   if (res.status === 404) return null; // „nie ma takiego” — obsługuje wywołujący
   if (!res.ok) throw new BladZrodla(`${nazwaZrodla} zwróciło błąd (kod ${res.status}). Spróbuj za chwilę.`);

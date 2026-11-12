@@ -105,13 +105,23 @@ function Kroki({ message }: { message: UIMessage }) {
   );
 }
 
+type MetaZadania = { kroki?: number; wywolania?: number; czasMs?: number; zatrzymanie?: string | null };
+
 function Limit({ message }: { message: UIMessage }) {
-  const meta = message.metadata as { dotarlDoLimitu?: boolean; limitKrokow?: number } | undefined;
-  if (message.role !== "assistant" || !meta?.dotarlDoLimitu) return null;
+  const meta = message.metadata as MetaZadania | undefined;
+  if (message.role !== "assistant" || !meta?.zatrzymanie) return null;
+  return <p className="limit">⏸ Zatrzymałem się ({meta.zatrzymanie}). Poniżej to, co udało się ustalić.</p>;
+}
+
+// Licznik pod odpowiedzią: kroki modelu, wywołania narzędzi i czas. To nie zawsze ta sama liczba.
+function Licznik({ message }: { message: UIMessage }) {
+  const meta = message.metadata as MetaZadania | undefined;
+  if (message.role !== "assistant" || meta?.kroki === undefined) return null;
+  const sekundy = ((meta.czasMs ?? 0) / 1000).toLocaleString("pl-PL", { maximumFractionDigits: 1 });
   return (
-    <p className="limit">
-      ⏸ Zatrzymałem się po {meta.limitKrokow} krokach. Poniżej to, co udało się ustalić.
-    </p>
+    <small className="licznik">
+      kroki: {meta.kroki} · wywołania narzędzi: {meta.wywolania ?? 0} · czas: {sekundy} s
+    </small>
   );
 }
 
@@ -378,6 +388,7 @@ export default function Chat() {
                   return null;
                 })}
                 <Zrodla message={message} />
+                <Licznik message={message} />
                 <Model message={message} />
               </div>
               {pokazObrazy(indeks + 1)}
