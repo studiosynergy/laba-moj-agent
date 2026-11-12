@@ -11,7 +11,14 @@ import { DefaultChatTransport, getToolName, isToolUIPart, type UIMessage } from 
 // Etykiety użytych narzędzi nad odpowiedzią. Brak narzędzi = brak etykiet.
 const NAZWY_NARZEDZI: Record<string, string> = {
   web_search: "🔎 wyszukiwanie",
-  aktualnyCzas: "🕒 aktualnyCzas",
+  pogoda: "🌤️ pogoda",
+  waluty: "💱 waluty",
+  swieta: "📅 święta",
+  wikipedia: "📚 Wikipedia",
+  kalkulator: "🧮 kalkulator",
+  czas: "🕒 czas",
+  notatki: "📝 notatki",
+  diagnostyka: "🩺 diagnostyka",
   generujObraz: "🎨 obraz",
   szukajObrazu: "🖼️ szukam obrazów",
   pobierzObraz: "📥 pobieram obrazek",

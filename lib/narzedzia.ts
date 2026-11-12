@@ -2,28 +2,161 @@ import { tool } from "ai";
 import { z } from "zod";
 import { MAX_OPIS_OBRAZU, generujObraz } from "./obrazy";
 import { pobierzObrazy } from "./pobieranie";
+import { czas, pogoda, swieta, waluty, wikipedia } from "./zrodla";
 
 // Własne narzędzie (function calling).
 // description + inputSchema = to, co widzi model.
 // execute = czynność, którą wykonuje nasz serwer. Model tego kodu nie widzi.
-export const aktualnyCzas = tool({
+//
+// Lekcja 4, W1: osiem narzędzi. Dane pobierają funkcje z lib/zrodla.ts
+// (stałe serwery, 8 s, 300 KB, tylko potrzebne pola, czytelny błąd).
+
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+
+// 1. pogoda — Open-Meteo. Granice: tylko nazwa miasta i data (dziś … +15 dni).
+export const pogodaNarzedzie = tool({
   description:
-    "Podaje dzisiejszą datę, dzień tygodnia i godzinę w Polsce (strefa Europe/Warsaw). " +
-    "Użyj zawsze, gdy pytanie dotyczy „dziś”, „jutro”, „wczoraj”, dnia tygodnia, godziny " +
-    "albo liczenia dni (np. „ile dni do…”, „za ile dni”). Nie zgaduj daty z pamięci.",
-  inputSchema: z.object({}),
-  execute: async () => {
-    const teraz = new Date();
-    const strefa = "Europe/Warsaw";
+    "Podaje prognozę pogody dla miasta na wybrany dzień: opis, temperatura min/max, szansa opadów, wiatr. " +
+    "Użyj zawsze, gdy pytanie dotyczy pogody, temperatury albo opadów. Nie zgaduj pogody z pamięci. " +
+    "Gdy użytkownik mówi „jutro” albo „w sobotę”, najpierw sprawdź dzisiejszą datę narzędziem czas. " +
+    "Przy kilku miastach wywołaj narzędzie osobno dla każdego.",
+  inputSchema: z.object({
+    miasto: z.string().trim().min(2).max(80).describe("Nazwa miasta, np. 'Lizbona'"),
+    data: z.string().regex(DATA).optional().describe("Dzień prognozy RRRR-MM-DD; brak = dziś"),
+  }),
+  execute: async ({ miasto, data }, { abortSignal }) => pogoda(miasto, data, abortSignal),
+});
+
+// 2. waluty — NBP, tabela A. Granice: kod waluty z 3 liter, kwota do miliarda.
+export const walutyNarzedzie = tool({
+  description:
+    "Podaje kurs średni NBP waluty wobec złotego (z datą kursu) i opcjonalnie przelicza kwotę. " +
+    "Użyj przy pytaniach o kurs waluty albo przeliczenie złotych na inną walutę lub odwrotnie. " +
+    "kierunek 'na_zlote' = kwota w walucie obcej zamieniana na PLN; 'na_walute' = kwota w PLN zamieniana na walutę.",
+  inputSchema: z.object({
+    waluta: z.string().trim().regex(/^[A-Za-z]{3}$/).describe("Kod waluty ISO, np. EUR, USD, GBP"),
+    kwota: z.number().positive().max(1_000_000_000).optional().describe("Kwota do przeliczenia"),
+    kierunek: z.enum(["na_zlote", "na_walute"]).optional().describe("Kierunek przeliczenia, domyślnie na_zlote"),
+  }),
+  execute: async ({ waluta, kwota, kierunek }, { abortSignal }) => waluty(waluta, kwota, kierunek, abortSignal),
+});
+
+// 3. swieta — Nager.Date. Granice: kod kraju z 2 liter, rok 2000–2100, opcjonalnie miesiąc.
+export const swietaNarzedzie = tool({
+  description:
+    "Podaje ustawowe dni wolne od pracy w kraju w danym roku (opcjonalnie tylko w jednym miesiącu). " +
+    "Użyj przy pytaniach o święta, długie weekendy i dni wolne. Kraj podaj jako dwuliterowy kod ISO, np. PT, PL.",
+  inputSchema: z.object({
+    kraj: z.string().trim().regex(/^[A-Za-z]{2}$/).describe("Kod kraju ISO 3166, np. PT"),
+    rok: z.number().int().min(2000).max(2100).describe("Rok, np. 2026"),
+    miesiac: z.number().int().min(1).max(12).optional().describe("Numer miesiąca 1–12"),
+  }),
+  execute: async ({ kraj, rok, miesiac }, { abortSignal }) => swieta(kraj, rok, miesiac, abortSignal),
+});
+
+// 4. wikipedia — polska Wikipedia. Granice: samo hasło (do 100 znaków), streszczenie do 1200 znaków.
+export const wikipediaNarzedzie = tool({
+  description:
+    "Podaje krótkie streszczenie hasła z polskiej Wikipedii i link do artykułu. " +
+    "Użyj, gdy użytkownik pyta o fakty encyklopedyczne (miasto, kraj, osoba, pojęcie) albo prosi o informacje „z Wikipedii”. " +
+    "W odpowiedzi zawsze podaj link do artykułu.",
+  inputSchema: z.object({
+    haslo: z.string().trim().min(1).max(100).describe("Hasło w mianowniku, np. 'Lizbona'"),
+  }),
+  execute: async ({ haslo }, { abortSignal }) => wikipedia(haslo, abortSignal),
+});
+
+// 5. kalkulator — bez wykonywania wpisanego kodu: liczby jako osobne argumenty i działanie z listy.
+export const kalkulator = tool({
+  description:
+    "Liczy dokładnie: suma, różnica, iloczyn, iloraz albo procent. Używaj zamiast liczenia w pamięci przy każdej kwocie. " +
+    "Liczby podaj jako osobne wartości. Złożone rachunki rozbij na kroki, np. 3×420 i 2×389, a potem suma wyników. " +
+    "Działanie 'procent' liczy pierwszy argument procent z drugiego (np. [23, 1000] = 23% z 1000).",
+  inputSchema: z.object({
+    dzialanie: z.enum(["suma", "roznica", "iloczyn", "iloraz", "procent"]),
+    liczby: z.array(z.number().finite()).min(2).max(20).describe("Liczby w kolejności działania"),
+  }),
+  execute: async ({ dzialanie, liczby }) => {
+    let wynik: number;
+    if (dzialanie === "suma") wynik = liczby.reduce((a, b) => a + b, 0);
+    else if (dzialanie === "roznica") wynik = liczby.slice(1).reduce((a, b) => a - b, liczby[0]);
+    else if (dzialanie === "iloczyn") wynik = liczby.reduce((a, b) => a * b, 1);
+    else if (dzialanie === "iloraz") {
+      if (liczby.slice(1).includes(0)) return { ok: false as const, blad: "Nie można dzielić przez zero." };
+      wynik = liczby.slice(1).reduce((a, b) => a / b, liczby[0]);
+    } else {
+      if (liczby.length !== 2) return { ok: false as const, blad: "Procent potrzebuje dokładnie dwóch liczb: [procent, podstawa]." };
+      wynik = (liczby[0] / 100) * liczby[1];
+    }
+    if (!Number.isFinite(wynik)) return { ok: false as const, blad: "Wynik jest poza zakresem liczb." };
+    return { ok: true as const, dzialanie, liczby, wynik: Math.round(wynik * 1e6) / 1e6 };
+  },
+});
+
+// 6. czas — zastępuje aktualnyCzas z lekcji 3. Granice: strefa z bazy IANA albo miasto (geokodowanie).
+export const czasNarzedzie = tool({
+  description:
+    "Podaje aktualną datę, dzień tygodnia i godzinę — w Polsce albo w podanym mieście lub strefie czasowej — " +
+    "oraz różnicę czasu względem Polski. Użyj zawsze, gdy pytanie dotyczy „dziś”, „jutro”, dnia tygodnia, godziny " +
+    "albo liczenia dni (np. „ile dni do…”). Nie zgaduj daty z pamięci.",
+  inputSchema: z.object({
+    miasto: z.string().trim().min(2).max(80).optional().describe("Miasto, np. 'Lizbona'"),
+    strefa: z.string().trim().max(60).optional().describe("Strefa IANA, np. 'Europe/Lisbon'; brak = Polska"),
+  }),
+  execute: async ({ miasto, strefa }, { abortSignal }) => czas(miasto, strefa, abortSignal),
+});
+
+// 7. notatki — zapis i odczyt w pamięci serwera (znikają po restarcie; baza danych w lekcji 5).
+// Granice: najwyżej 50 notatek po 500 znaków, tylko dopisywanie i odczyt (bez usuwania i edycji).
+// Uwaga: jedna wspólna lista dla wszystkich zalogowanych; na Vercelu każda instancja ma własną pamięć.
+const MAX_NOTATEK = 50;
+const notatkiWPamieci: { tresc: string; zapisano: string }[] = [];
+
+export const notatki = tool({
+  description:
+    "Zapisuje krótką notatkę albo pokazuje zapisane notatki. Użyj, gdy użytkownik prosi „zapisz”, „zanotuj”, " +
+    "„zapamiętaj” albo „pokaż moje notatki”. Zapisuj tylko to, o co prosi użytkownik.",
+  inputSchema: z.object({
+    akcja: z.enum(["zapisz", "pokaz"]),
+    tresc: z.string().trim().min(1).max(500).optional().describe("Treść notatki — wymagana przy akcji 'zapisz'"),
+  }),
+  execute: async ({ akcja, tresc }) => {
+    if (akcja === "zapisz") {
+      if (!tresc) return { ok: false as const, blad: "Podaj treść notatki." };
+      if (notatkiWPamieci.length >= MAX_NOTATEK) {
+        return { ok: false as const, blad: `Limit ${MAX_NOTATEK} notatek osiągnięty. Notatki znikną po restarcie serwera.` };
+      }
+      notatkiWPamieci.push({ tresc, zapisano: new Date().toISOString() });
+    }
     return {
-      data: teraz.toLocaleDateString("pl-PL", { timeZone: strefa, dateStyle: "long" }),
-      dataISO: teraz.toLocaleDateString("sv-SE", { timeZone: strefa }), // RRRR-MM-DD
-      dzienTygodnia: teraz.toLocaleDateString("pl-PL", { timeZone: strefa, weekday: "long" }),
-      godzina: teraz.toLocaleTimeString("pl-PL", { timeZone: strefa, hour: "2-digit", minute: "2-digit" }),
-      strefa,
+      ok: true as const,
+      akcja,
+      liczba: notatkiWPamieci.length,
+      notatki: notatkiWPamieci.slice(-20),
+      uwaga: "Notatki są w pamięci serwera i znikną po jego restarcie.",
     };
   },
 });
+
+// 8. diagnostyka — tylko tak/nie dla zmiennych środowiskowych, nigdy ich wartości.
+const WYMAGANE_ZMIENNE = ["OPENROUTER_API_KEY", "OPENROUTER_MODEL", "CHAT_PASSWORD", "SESSION_SECRET"] as const;
+
+export function narzedzieDiagnostyki(opcje: { model: string; narzedzia: () => string[]; limitKrokow: number }) {
+  return tool({
+    description:
+      "Sprawdza stan agenta: nazwa modelu, lista dostępnych narzędzi, limit kroków i czy wymagane ustawienia są uzupełnione. " +
+      "Użyj, gdy użytkownik prosi o diagnostykę albo pyta, czy wszystko działa.",
+    inputSchema: z.object({}),
+    execute: async () => ({
+      ok: true as const,
+      model: opcje.model,
+      narzedzia: opcje.narzedzia(),
+      limitKrokow: opcje.limitKrokow,
+      ustawienia: Object.fromEntries(WYMAGANE_ZMIENNE.map((n) => [n, process.env[n] ? "tak" : "nie"])),
+      sprawdzono: new Date().toISOString(),
+    }),
+  });
+}
 
 // Narzędzie generowania obrazu dla agenta.
 // Obraz trafia do przeglądarki, a do modelu wraca tylko krótki tekst (toModelOutput),

@@ -9,11 +9,26 @@ import {
 } from "ai";
 import { SESSION_COOKIE, isValidSession, readCookie } from "@/lib/session";
 import { STUDIO_NOVA_INSTRUCTIONS } from "@/lib/studio-nova";
-import { aktualnyCzas, narzedzieObrazu, pobierzObraz, szukajObrazu } from "@/lib/narzedzia";
+import {
+  czasNarzedzie,
+  kalkulator,
+  narzedzieDiagnostyki,
+  narzedzieObrazu,
+  notatki,
+  pobierzObraz,
+  pogodaNarzedzie,
+  swietaNarzedzie,
+  szukajObrazu,
+  walutyNarzedzie,
+  wikipediaNarzedzie,
+} from "@/lib/narzedzia";
 import { analizujWiadomosc, zapytanieSchema } from "@/lib/analiza";
 import { DOZWOLONE_TYPY, MAX_ROZMIAR_B, rozmiarDataUrl } from "@/lib/obrazy";
 
 export const maxDuration = 60;
+
+// Bezpiecznik: najwyżej tyle kroków modelu na jedną odpowiedź (W2 podniesie do 6).
+const LIMIT_KROKOW = 5;
 
 // Jeden endpoint agenta (lekcja 3, W3):
 // - mode "chat": rozmowa ze streamingiem i narzędziami,
@@ -72,15 +87,25 @@ export async function POST(req: Request) {
     }
   }
 
+  // Lista nazw dla diagnostyki (uzupełniana niżej, żeby nie odwoływać się do tools w jego definicji).
+  const nazwyNarzedzi: string[] = [];
   const tools = {
     // Gotowe narzędzie OpenRouter: wyszukiwanie wykonuje OpenRouter/Google.
     web_search: openrouter.tools.webSearch({ maxResults: 3, engine: "native" }),
-    // Własne narzędzia: opis i kod w lib/narzedzia.ts.
-    aktualnyCzas,
+    // Własne narzędzia: opis i kod w lib/narzedzia.ts, pobieranie danych w lib/zrodla.ts.
+    pogoda: pogodaNarzedzie,
+    waluty: walutyNarzedzie,
+    swieta: swietaNarzedzie,
+    wikipedia: wikipediaNarzedzie,
+    kalkulator,
+    czas: czasNarzedzie,
+    notatki,
+    diagnostyka: narzedzieDiagnostyki({ model, narzedzia: () => nazwyNarzedzi, limitKrokow: LIMIT_KROKOW }),
     generujObraz: narzedzieObrazu(apiKey),
     szukajObrazu,
     pobierzObraz,
   };
+  nazwyNarzedzi.push(...Object.keys(tools));
 
   const result = streamText({
     model: openrouter.chat(model),
@@ -88,8 +113,7 @@ export async function POST(req: Request) {
     // tools przekazujemy też tutaj, żeby w historii rozmowy obraz zamienił się na krótki tekst.
     messages: await convertToModelMessages(messages, { tools }),
     tools,
-    // Bezpiecznik: najwyżej 5 kroków na jedną odpowiedź.
-    stopWhen: isStepCount(5),
+    stopWhen: isStepCount(LIMIT_KROKOW),
   });
 
   return createUIMessageStreamResponse({
