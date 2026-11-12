@@ -497,3 +497,50 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 }
 .licznik { display: block; margin-top: 8px; font-size: 12px; color: var(--tekst-2); }
 .licznik + .model { margin-top: 2px; }
+
+/* --- Lekcja 4, W3: asystent podróży (/dashboard) --- */
+.dashboard { max-width: 1040px; }
+.topbar a.link { text-decoration: none; display: inline-flex; align-items: center; }
+.dashboard-form { align-items: flex-end; }
+.pole { display: flex; flex-direction: column; gap: 4px; flex: 1 1 200px; font-size: 13px; color: var(--tekst-2); }
+.pole input { flex: none; width: 100%; }
+.cel { margin: 0; font-weight: 600; }
+.karty {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.karta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  background: var(--karta);
+  border: 1px solid var(--ramka);
+  border-radius: var(--promien);
+  box-shadow: var(--cien);
+  min-height: 170px;
+}
+.karta header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.karta-tytul { font-size: 13px; font-weight: 600; color: var(--tekst-2); }
+.karta-wartosc { margin: 4px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.karta-szczegol { margin: 0; font-size: 14px; color: var(--tekst-2); }
+.karta a { font-size: 14px; }
+.karta footer { margin-top: auto; padding-top: 8px; font-size: 11px; color: var(--tekst-2); border-top: 1px solid var(--ramka); }
+.karta-brak { border-style: dashed; }
+.karta-laduje .karta-szczegol, .karta-pusta .karta-szczegol { font-style: italic; }
+.status { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.status-ok { background: var(--szalwia); color: var(--szalwia-d); }
+.status-laduje { background: var(--szkic-tlo); color: var(--tekst); }
+.status-brak { background: var(--blad-tlo); color: var(--blad); }
+.podsumowanie {
+  padding: 16px 20px;
+  background: var(--karta);
+  border: 1px solid var(--ramka);
+  border-left: 4px solid var(--szalwia);
+  border-radius: var(--promien);
+  box-shadow: var(--cien);
+  margin-bottom: 24px;
+}
+.podsumowanie strong { font-size: 13px; color: var(--link); }
+.podsumowanie p { margin: 6px 0 0; }

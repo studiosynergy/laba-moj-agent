@@ -1,6 +1,7 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import Analiza from "@/components/Analiza";
@@ -266,6 +267,9 @@ export default function Chat() {
           <p className="podtytul">Szkice odpowiedzi dla klientów — do sprawdzenia przez pracownika</p>
         </div>
         <div className="akcje">
+          <Link href="/dashboard" className="link">
+            Podróż →
+          </Link>
           <PrzelacznikTrybu />
           <button type="button" className="link" onClick={logout}>
             Wyjdź
