@@ -33,9 +33,26 @@ function brak(klucz: Karta["klucz"], tytul: string, zrodlo: string, blad: string
   return { klucz, tytul, stan: "brak", zrodlo, pobrano: czasPolski(), blad };
 }
 
+// Polskie skróty z kropką, po których zdanie się NIE kończy (np. „Położona jest ok. 50 km…”).
+const SKROTY = new Set(["ok", "np", "m.in", "tzw", "tj", "ul", "r", "w", "wg", "ks", "św", "tys", "mln", "mld", "n.p.m", "p.n.e", "n.e", "zm", "ur", "gen", "prof", "dr", "im", "pow", "km", "ang", "łac", "niem", "port", "hiszp", "wł", "fr"]);
+
 function dwaZdania(tekst: string) {
-  const zdania = tekst.match(/[^.!?]+[.!?]+(\s|$)/g) ?? [tekst];
-  return zdania.slice(0, 2).join("").trim();
+  const slowa = tekst.split(/\s+/);
+  let wynik = "";
+  let zdania = 0;
+  for (let i = 0; i < slowa.length; i++) {
+    const slowo = slowa[i];
+    wynik += (wynik ? " " : "") + slowo;
+    const koniec = /[.!?]$/.test(slowo);
+    const skrot = SKROTY.has(slowo.replace(/[.!?]+$/, "").toLowerCase().replace(/^[(„"]+/, ""));
+    const nastepne = slowa[i + 1] ?? "";
+    // Koniec zdania: kropka, to nie skrót, a następne słowo zaczyna się wielką literą (albo to koniec tekstu).
+    if (koniec && !skrot && (!nastepne || /^[„"(]?[A-ZĄĆĘŁŃÓŚŹŻ]/.test(nastepne))) {
+      zdania += 1;
+      if (zdania === 2) break;
+    }
+  }
+  return wynik.trim();
 }
 
 async function kartaPogody(m: Miejsce, data: string): Promise<Karta> {
