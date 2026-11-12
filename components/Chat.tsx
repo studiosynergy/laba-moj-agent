@@ -198,7 +198,7 @@ export default function Chat() {
     <main className="chat">
       <header className="topbar">
         <div className="marka">
-          <span className="plakietka-asystent">asystent</span>
+          <span className="plakietka-asystent">Agent AI</span>
           <h1>AI Business Partners</h1>
           <p className="podtytul">Szkice odpowiedzi dla klientów — do sprawdzenia przez pracownika</p>
         </div>

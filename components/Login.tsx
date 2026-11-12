@@ -34,7 +34,7 @@ export default function Login() {
     <main className="chat login">
       <div className="login-karta">
       <div className="marka">
-        <span className="plakietka-asystent">asystent</span>
+        <span className="plakietka-asystent">Agent AI</span>
         <h1>AI Business Partners</h1>
         <p className="podtytul">Wpisz hasło warsztatowe, żeby wejść</p>
       </div>
