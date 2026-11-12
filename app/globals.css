@@ -1,24 +1,54 @@
-/* Lekcja 4, W0: nowy wygląd. Jeden kolor przewodni (morski) dla Studio Nova. */
+/* Lekcja 4, W0: wygląd w identyfikacji AI Business Partners (brand-tokens v2.0, 2026-10-05).
+   Krój Onest (licencja OFL), tusz + ecru, akcenty: szałwia (nr 1) i fiolet (nr 2). */
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/onest-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/onest-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
-  --akcent: #0f766e;
-  --akcent-ciemny: #115e59;
-  --akcent-jasny: #e6f4f2;
-  --tlo: #f4f6f8;
+  /* tokeny AIBP */
+  --tusz: #15131c;
+  --ecru: #f8f7f4;
+  --szalwia: #d6f3c3;
+  --szalwia-d: #2f4a22;
+  --fiolet: #a98cf0;
+  --fiolet-l: #eee8fd;
+  --fiolet-d: #6e4fe0;
+  /* role w aplikacji */
+  --akcent: var(--tusz);          /* przyciski: tusz, jak na stronie */
+  --akcent-ciemny: #000000;
+  --akcent-jasny: var(--fiolet-l);
+  --link: var(--fiolet-d);        /* fiolet jako kolor liter tylko w ciemnej wersji */
+  --tlo: var(--ecru);
   --karta: #ffffff;
-  --tekst: #1c2430;
-  --tekst-2: #5b6573;
-  --ramka: #e2e6eb;
+  --tekst: var(--tusz);
+  --tekst-2: #5c5349;
+  --ramka: #e6e2da;
   --blad: #b42318;
   --blad-tlo: #fdecea;
-  --promien: 16px;
-  --cien: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 16px rgba(16, 24, 40, 0.06);
+  --promien: 18px;
+  --cien: 0 1px 2px rgba(21, 19, 28, 0.05), 0 6px 20px rgba(21, 19, 28, 0.06);
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 16px;
   line-height: 1.55;
   background: var(--tlo);
@@ -26,8 +56,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-a { color: var(--akcent); }
-a:hover { color: var(--akcent-ciemny); }
+a { color: var(--link); }
+a:hover { color: var(--tusz); }
 
 /* --- Układ strony --- */
 .chat {
@@ -54,19 +84,12 @@ a:hover { color: var(--akcent-ciemny); }
   border-bottom: 1px solid var(--ramka);
 }
 .marka { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.logo {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  background: var(--akcent);
-  color: #fff;
-  font-weight: 700;
-  font-size: 18px;
-}
-h1 { margin: 0; font-size: 20px; line-height: 1.2; }
+.marka { flex-direction: column; align-items: flex-start; gap: 2px; }
+/* Logo AIBP = sam napis (sygnatura), Onest 500 */
+.znak { font-weight: 500; letter-spacing: -0.02em; font-size: 13px; color: var(--tekst-2); white-space: nowrap; }
+h1 { margin: 0; font-size: 22px; line-height: 1.15; font-weight: 800; letter-spacing: -0.035em; }
+/* Podświetlenie szałwią pod słowem (.hl z AIBP) */
+.hl { background: var(--szalwia); color: var(--tusz); padding: 0 0.14em; border-radius: 0.12em; }
 .podtytul { margin: 2px 0 0; font-size: 14px; color: var(--tekst-2); }
 
 /* --- Przełącznik trybów --- */
@@ -89,7 +112,7 @@ h1 { margin: 0; font-size: 20px; line-height: 1.2; }
   border: 0;
   border-radius: 999px;
 }
-.tryby button.aktywny { background: var(--akcent); color: #fff; }
+.tryby button.aktywny { background: var(--tusz); color: #fff; }
 
 /* --- Rozmowa --- */
 .messages {
@@ -125,16 +148,16 @@ h1 { margin: 0; font-size: 20px; line-height: 1.2; }
   border: 1px solid var(--ramka);
   border-bottom-left-radius: 4px;
 }
-.message.assistant strong { color: var(--akcent); }
+.message.assistant strong { color: var(--fiolet-d); }
 
 .message.user {
   align-self: flex-end;
-  background: var(--akcent);
+  background: var(--tusz);
   color: #fff;
   border-bottom-right-radius: 4px;
 }
-.message.user strong { color: rgba(255, 255, 255, 0.8); }
-.message.user a { color: #fff; }
+.message.user strong { color: var(--szalwia); }
+.message.user a { color: var(--szalwia); }
 
 /* Stan „agent pisze…” z animowanymi kropkami */
 .waiting { color: var(--tekst-2); font-style: italic; margin: 0; }
@@ -220,7 +243,7 @@ h1 { margin: 0; font-size: 20px; line-height: 1.2; }
 }
 .composer button:hover:not(:disabled) { background: var(--akcent-ciemny); border-color: var(--akcent-ciemny); }
 .composer button.drugi { background: var(--karta); color: var(--akcent); }
-.composer button.drugi:hover:not(:disabled) { background: var(--akcent-jasny); color: var(--akcent-ciemny); }
+.composer button.drugi:hover:not(:disabled) { background: var(--fiolet-l); color: var(--tusz); }
 .composer button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .topbar .link,
@@ -234,12 +257,13 @@ h1 { margin: 0; font-size: 20px; line-height: 1.2; }
   border-radius: 10px;
   cursor: pointer;
 }
-.topbar .link:hover { color: var(--akcent); border-color: var(--akcent); }
+.topbar .link:hover { color: var(--tusz); border-color: var(--tusz); }
 
 .dodaj-zdjecie {
   cursor: pointer;
   font-size: 14px;
-  color: var(--akcent);
+  font-weight: 600;
+  color: var(--fiolet-d);
   padding: 10px 12px;
   border-radius: 12px;
   white-space: nowrap;
@@ -255,12 +279,12 @@ h1 { margin: 0; font-size: 20px; line-height: 1.2; }
 .etykiety { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
 .etykieta {
   font-size: 12px;
+  font-weight: 600;
   line-height: 1.4;
   padding: 2px 10px;
   border-radius: 999px;
-  background: var(--akcent-jasny);
-  color: var(--akcent-ciemny);
-  border: 1px solid rgba(15, 118, 110, 0.2);
+  background: var(--szalwia);
+  color: var(--szalwia-d);
 }
 
 .zrodla {
@@ -335,7 +359,7 @@ h1 { margin: 0; font-size: 20px; line-height: 1.2; }
 .analiza dt { font-size: 12px; font-weight: 600; color: var(--tekst-2); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 16px; }
 .analiza dt:first-child { margin-top: 0; }
 .analiza dd { margin: 4px 0 0; }
-.analiza .szkic { white-space: pre-wrap; padding: 10px 14px; background: var(--akcent-jasny); border-radius: 10px; }
+.analiza .szkic { white-space: pre-wrap; padding: 10px 14px; background: var(--fiolet-l); border-radius: 10px; }
 .analiza .pilne { color: var(--blad); font-weight: 600; }
 
 /* --- Ekran logowania --- */

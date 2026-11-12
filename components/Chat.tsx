@@ -190,11 +190,9 @@ export default function Chat() {
     <main className="chat">
       <header className="topbar">
         <div className="marka">
-          <span className="logo" aria-hidden="true">N</span>
-          <div>
-            <h1>Asystent Studio Nova</h1>
-            <p className="podtytul">Szkice odpowiedzi dla klientów — do sprawdzenia przez pracownika</p>
-          </div>
+          <span className="znak">AI Business Partners</span>
+          <h1>Asystent <span className="hl">Studio Nova</span></h1>
+          <p className="podtytul">Szkice odpowiedzi dla klientów — do sprawdzenia przez pracownika</p>
         </div>
         <button type="button" className="link" onClick={logout}>
           Wyjdź

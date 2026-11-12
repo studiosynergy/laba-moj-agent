@@ -34,11 +34,9 @@ export default function Login() {
     <main className="chat login">
       <div className="login-karta">
       <div className="marka">
-        <span className="logo" aria-hidden="true">N</span>
-        <div>
-          <h1>Asystent Studio Nova</h1>
-          <p className="podtytul">Wpisz hasło warsztatowe, żeby wejść</p>
-        </div>
+        <span className="znak">AI Business Partners</span>
+        <h1>Asystent <span className="hl">Studio Nova</span></h1>
+        <p className="podtytul">Wpisz hasło warsztatowe, żeby wejść</p>
       </div>
       <form className="composer" onSubmit={onSubmit}>
         <input
