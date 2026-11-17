@@ -23,6 +23,7 @@ const NAZWY_NARZEDZI: Record<string, string> = {
   generujObraz: "🎨 obraz",
   szukajObrazu: "🖼️ szukam obrazów",
   pobierzObraz: "📥 pobieram obrazek",
+  zapiszProfil: "🧠 zapamiętuję",
 };
 
 // Jeden endpoint agenta: czat idzie do /api/agent w trybie "chat".

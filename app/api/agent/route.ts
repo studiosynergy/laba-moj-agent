@@ -33,6 +33,7 @@ import {
   zHamulcami,
 } from "@/lib/hamulce";
 import { istniejeRozmowa, poprawnyNumer, tekstWiadomosci, utworzRozmowe, zapiszWymiane } from "@/lib/rozmowy";
+import { instrukcjaProfilu, wczytajProfil, zapiszProfilNarzedzie, type Profil } from "@/lib/profil";
 
 // Limit Vercela dla całego wywołania. Musi być dłuższy niż limit zadania agenta (60 s, lib/hamulce.ts),
 // żeby agent zdążył sam się zatrzymać i oddać wynik częściowy, zanim Vercel go utnie.
@@ -116,6 +117,16 @@ export async function POST(req: Request) {
     });
   }
 
+  // Lekcja 5, W3: przed każdą odpowiedzią serwer wczytuje profil z bazy i dokleja go do instrukcji.
+  // Gdy baza nie odpowie, agent działa dalej, tylko bez pamięci o użytkowniku.
+  let profil: Profil | null = null;
+  try {
+    profil = await wczytajProfil();
+  } catch (error) {
+    console.error("Błąd odczytu profilu:", error);
+  }
+  const instrukcje = STUDIO_NOVA_INSTRUCTIONS + instrukcjaProfilu(profil);
+
   // Lista nazw dla diagnostyki (uzupełniana niżej, żeby nie odwoływać się do tools w jego definicji).
   const nazwyNarzedzi: string[] = [];
   const stan = nowyStan();
@@ -134,6 +145,8 @@ export async function POST(req: Request) {
     generujObraz: narzedzieObrazu(apiKey),
     szukajObrazu,
     pobierzObraz,
+    // Lekcja 5, W3: zapis faktów o użytkowniku do user_profiles (granice w lib/profil.ts).
+    zapiszProfil: zapiszProfilNarzedzie,
   }, stan);
   nazwyNarzedzi.push(...Object.keys(tools));
 
@@ -142,7 +155,7 @@ export async function POST(req: Request) {
   let liczbaWywolan = 0;
   const result = streamText({
     model: openrouter.chat(model),
-    instructions: STUDIO_NOVA_INSTRUCTIONS,
+    instructions: instrukcje,
     // tools przekazujemy też tutaj, żeby w historii rozmowy obraz zamienił się na krótki tekst.
     messages: await convertToModelMessages(messages, { tools }),
     tools,
@@ -156,7 +169,7 @@ export async function POST(req: Request) {
       const powod = powodZatrzymania(stepNumber, wywolaniaWKrokach, stan);
       if (!powod) return {};
       zatrzymanie = powod;
-      return { toolChoice: "none", instructions: STUDIO_NOVA_INSTRUCTIONS + instrukcjaPodsumowania(powod) };
+      return { toolChoice: "none", instructions: instrukcje + instrukcjaPodsumowania(powod) };
     },
   });
 
