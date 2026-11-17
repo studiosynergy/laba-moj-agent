@@ -3,7 +3,7 @@
 import { useChat } from "@ai-sdk/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Analiza from "@/components/Analiza";
 import PrzelacznikTrybu from "@/components/PrzelacznikTrybu";
 import { DOZWOLONE_TYPY, MAX_OPIS_OBRAZU, MAX_ROZMIAR_B } from "@/lib/obrazy";
@@ -160,11 +160,34 @@ function Zrodla({ message }: { message: UIMessage }) {
   );
 }
 
-export default function Chat() {
+type ChatProps = {
+  // Lekcja 5, W2: ostatnia rozmowa z bazy (wczytana na serwerze w app/page.tsx).
+  poczatkowaRozmowa: number | null;
+  poczatkoweWiadomosci: UIMessage[];
+  bladBazy?: string;
+};
+
+export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy }: ChatProps) {
   const router = useRouter();
   const [tryb, setTryb] = useState<"czat" | "analiza">("czat");
   const [text, setText] = useState("");
-  const { messages, sendMessage, status, error } = useChat({ transport });
+  const { messages, setMessages, sendMessage, status, error } = useChat({
+    transport,
+    messages: poczatkoweWiadomosci,
+  });
+  // Numer rozmowy w bazie. null = nowa rozmowa (serwer założy ją przy pierwszej wiadomości).
+  const [rozmowaId, setRozmowaId] = useState<number | null>(poczatkowaRozmowa);
+
+  // Serwer odsyła numer rozmowy w metadanych odpowiedzi — zapamiętujemy go do kolejnych wiadomości.
+  useEffect(() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const id = (messages[i].metadata as { conversationId?: number } | undefined)?.conversationId;
+      if (id) {
+        if (id !== rozmowaId) setRozmowaId(id);
+        return;
+      }
+    }
+  }, [messages, rozmowaId]);
   const [plik, setPlik] = useState<File | undefined>();
   const [bladPliku, setBladPliku] = useState<string | undefined>();
   const [obrazy, setObrazy] = useState<Obraz[]>([]);
@@ -253,6 +276,15 @@ export default function Chat() {
       ));
   }
 
+  // Nowa, pusta rozmowa. Stara zostaje w bazie.
+  function nowaRozmowa() {
+    if (busy) return;
+    setMessages([]);
+    setObrazy([]);
+    setRozmowaId(null);
+    setText("");
+  }
+
   async function logout() {
     await fetch("/api/logout", { method: "POST" });
     router.refresh();
@@ -267,6 +299,9 @@ export default function Chat() {
           <p className="podtytul">Szkice odpowiedzi dla klientów — do sprawdzenia przez pracownika</p>
         </div>
         <div className="akcje">
+          <button type="button" className="link" onClick={nowaRozmowa} disabled={busy}>
+            + Nowa rozmowa
+          </button>
           <Link href="/dashboard" className="link">
             Podróż →
           </Link>
@@ -301,6 +336,7 @@ export default function Chat() {
       ) : (
         <>
           <section className="messages" aria-label="Rozmowa">
+            {bladBazy && <p className="error">{bladBazy}</p>}
             {messages.length === 0 && <p className="empty">Napisz wiadomość albo wklej pytanie klienta. Tu pojawi się rozmowa.</p>}
 
             {pokazObrazy(0)}
@@ -410,12 +446,14 @@ export default function Chat() {
             onSubmit={(e) => {
               e.preventDefault();
               if (!canSend) return;
+              // Numer rozmowy idzie do serwera, żeby wiadomość dopisała się do właściwej rozmowy.
+              const opcje = { body: { conversationId: rozmowaId } };
               if (plik) {
                 const lista = new DataTransfer();
                 lista.items.add(plik);
-                sendMessage({ text: text.trim(), files: lista.files });
+                sendMessage({ text: text.trim(), files: lista.files }, opcje);
               } else {
-                sendMessage({ text: text.trim() });
+                sendMessage({ text: text.trim() }, opcje);
               }
               setText("");
               wybierzPlik(undefined);

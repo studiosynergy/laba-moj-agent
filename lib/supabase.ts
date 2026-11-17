@@ -1,0 +1,25 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+// Połączenie z bazą Supabase — TYLKO na serwerze (lekcja 5).
+// Klucz secret omija RLS, więc nie może trafić do przeglądarki:
+// żadnego NEXT_PUBLIC_ i żadnego importu tego pliku w komponentach "use client".
+if (typeof window !== "undefined") {
+  throw new Error("lib/supabase.ts działa tylko na serwerze.");
+}
+
+let klient: SupabaseClient | null = null;
+
+export function supabase(): SupabaseClient {
+  if (klient) return klient;
+  const url = process.env.SUPABASE_URL;
+  const klucz = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !klucz) {
+    const brak = [!url && "SUPABASE_URL", !klucz && "SUPABASE_SECRET_KEY"].filter(Boolean).join(" i ");
+    throw new Error(`Brak konfiguracji bazy: uzupełnij ${brak} w pliku .env.local i uruchom serwer ponownie.`);
+  }
+  klient = createClient(url, klucz, {
+    // Serwer nie loguje użytkowników przez Supabase — nie trzymamy sesji Supabase.
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  return klient;
+}

@@ -32,6 +32,7 @@ import {
   powodZatrzymania,
   zHamulcami,
 } from "@/lib/hamulce";
+import { istniejeRozmowa, poprawnyNumer, tekstWiadomosci, utworzRozmowe, zapiszWymiane } from "@/lib/rozmowy";
 
 // Limit Vercela dla całego wywołania. Musi być dłuższy niż limit zadania agenta (60 s, lib/hamulce.ts),
 // żeby agent zdążył sam się zatrzymać i oddać wynik częściowy, zanim Vercel go utnie.
@@ -94,6 +95,27 @@ export async function POST(req: Request) {
     }
   }
 
+  // Lekcja 5, W2: rozmowa w bazie. Pierwsza wiadomość tworzy nową rozmowę;
+  // numer z przeglądarki przyjmujemy tylko, jeśli taka rozmowa istnieje.
+  const ostatnia = messages.at(-1);
+  if (!ostatnia || ostatnia.role !== "user") {
+    return new Response("Brak wiadomości do wysłania.", { status: 400 });
+  }
+  const tekstUzytkownika = tekstWiadomosci(ostatnia);
+  let conversationId: number;
+  try {
+    const zPrzegladarki = poprawnyNumer(body.conversationId);
+    conversationId =
+      zPrzegladarki && (await istniejeRozmowa(zPrzegladarki))
+        ? zPrzegladarki
+        : await utworzRozmowe(tekstUzytkownika);
+  } catch (error) {
+    console.error("Błąd bazy:", error);
+    return new Response("Baza danych nie odpowiada. Sprawdź SUPABASE_URL i SUPABASE_SECRET_KEY w .env.local.", {
+      status: 503,
+    });
+  }
+
   // Lista nazw dla diagnostyki (uzupełniana niżej, żeby nie odwoływać się do tools w jego definicji).
   const nazwyNarzedzi: string[] = [];
   const stan = nowyStan();
@@ -143,7 +165,8 @@ export async function POST(req: Request) {
       stream: result.stream,
       sendSources: true,
       messageMetadata: ({ part }) => {
-        if (part.type === "start") return { createdAt: Date.now() };
+        // conversationId mówi przeglądarce, do której rozmowy dopisywać kolejne wiadomości.
+        if (part.type === "start") return { createdAt: Date.now(), conversationId };
         if (part.type === "finish-step") {
           liczbaKrokow += 1;
           return { model: part.response.modelId, kroki: liczbaKrokow };
@@ -153,6 +176,14 @@ export async function POST(req: Request) {
           return { kroki: liczbaKrokow, wywolania: liczbaWywolan, czasMs: Date.now() - stan.start, zatrzymanie };
         }
         return undefined;
+      },
+      // Zapis po zakończeniu odpowiedzi (nie każdy kawałek streamingu): pytanie + gotowa odpowiedź, raz.
+      onEnd: async ({ responseMessage }) => {
+        try {
+          await zapiszWymiane(conversationId, tekstUzytkownika, tekstWiadomosci(responseMessage));
+        } catch (error) {
+          console.error("Błąd zapisu rozmowy:", error);
+        }
       },
       onError: (error) => {
         console.error("Błąd agenta:", error);
