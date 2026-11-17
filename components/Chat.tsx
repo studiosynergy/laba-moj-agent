@@ -171,27 +171,23 @@ export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy
   const router = useRouter();
   const [tryb, setTryb] = useState<"czat" | "analiza">("czat");
   const [text, setText] = useState("");
-  const { messages, setMessages, sendMessage, status, error } = useChat({
-    transport,
-    messages: poczatkoweWiadomosci,
-  });
   // Numer rozmowy w bazie. null = nowa rozmowa (serwer założy ją przy pierwszej wiadomości).
   const [rozmowaId, setRozmowaId] = useState<number | null>(poczatkowaRozmowa);
-
-  // Serwer odsyła numer rozmowy w metadanych odpowiedzi — zapamiętujemy go do kolejnych wiadomości.
-  useEffect(() => {
-    for (let i = messages.length - 1; i >= 0; i--) {
-      const id = (messages[i].metadata as { conversationId?: number } | undefined)?.conversationId;
-      if (id) {
-        if (id !== rozmowaId) setRozmowaId(id);
-        return;
-      }
-    }
-  }, [messages, rozmowaId]);
+  const { messages, sendMessage, status, error } = useChat({
+    transport,
+    messages: poczatkoweWiadomosci,
+    // Serwer odsyła numer rozmowy w metadanych odpowiedzi — zapamiętujemy go do kolejnych wiadomości.
+    // Bierzemy go tylko z właśnie zakończonej odpowiedzi, nigdy ze starych wiadomości na ekranie.
+    onFinish: ({ message }) => {
+      const id = (message.metadata as { conversationId?: number } | undefined)?.conversationId;
+      if (id) setRozmowaId(id);
+    },
+  });
 
   // Adres w pasku przeglądarki pokazuje bieżącą rozmowę — dzięki temu F5 otwiera tę samą rozmowę.
   useEffect(() => {
-    const adres = rozmowaId ? `/?rozmowa=${rozmowaId}` : "/?nowa=1";
+    if (!rozmowaId) return;
+    const adres = `/?rozmowa=${rozmowaId}`;
     if (window.location.pathname + window.location.search !== adres) {
       window.history.replaceState(null, "", adres);
     }
@@ -285,12 +281,11 @@ export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy
   }
 
   // Nowa, pusta rozmowa. Stara zostaje w bazie.
+  // Przejście pod /?nowa=1 tworzy czat od zera — bez resztek poprzedniej rozmowy w pamięci przeglądarki.
   function nowaRozmowa() {
     if (busy) return;
-    setMessages([]);
-    setObrazy([]);
-    setRozmowaId(null);
-    setText("");
+    // Znacznik czasu sprawia, że każde kliknięcie daje nowy adres, a więc czysty czat.
+    router.push(`/?nowa=${Date.now()}`);
   }
 
   async function logout() {

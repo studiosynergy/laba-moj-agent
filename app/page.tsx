@@ -7,7 +7,7 @@ import { SESSION_COOKIE, isValidSession } from "@/lib/session";
 
 // Adres mówi, którą rozmowę pokazać:
 //   /?rozmowa=5  → rozmowa nr 5 (kliknięta w /history),
-//   /?nowa=1     → pusta, nowa rozmowa,
+//   /?nowa=…     → pusta, nowa rozmowa,
 //   /            → najnowsza rozmowa (lekcja 5, W2: po F5).
 export default async function Home({
   searchParams,
@@ -19,7 +19,7 @@ export default async function Home({
   if (!isValidSession(token)) return <Login />;
 
   const parametry = await searchParams;
-  const nowa = parametry.nowa === "1";
+  const nowa = typeof parametry.nowa === "string";
   const wybrana = poprawnyNumer(parametry.rozmowa);
 
   let rozmowa: { id: number; messages: UIMessage[] } | null = null;
@@ -36,7 +36,8 @@ export default async function Home({
 
   return (
     <Chat
-      key={rozmowa ? `rozmowa-${rozmowa.id}` : "nowa"}
+      // Inny klucz = czat budowany od zera (np. każde „+ Nowa rozmowa” ma własny znacznik w adresie).
+      key={rozmowa ? `rozmowa-${rozmowa.id}` : `nowa-${parametry.nowa ?? ""}`}
       poczatkowaRozmowa={rozmowa?.id ?? null}
       poczatkoweWiadomosci={rozmowa?.messages ?? []}
       bladBazy={bladBazy}

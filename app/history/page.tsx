@@ -32,7 +32,7 @@ export default async function HistoryPage() {
           <p className="podtytul">Kliknij rozmowę, żeby do niej wrócić i pisać dalej.</p>
         </div>
         <div className="akcje">
-          <Link href="/?nowa=1" className="link">
+          <Link href="/?nowa=historia" className="link">
             + Nowa rozmowa
           </Link>
           <Link href="/" className="link">
