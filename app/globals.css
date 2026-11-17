@@ -578,3 +578,21 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .lista-rozmow a:hover { background: var(--drugi-hover-tlo); }
 .lista-rozmow .tytul { font-weight: 600; overflow-wrap: anywhere; }
 .lista-rozmow small { color: var(--tekst-2); }
+
+/* Lekcja 5, W3: strona /profile */
+.profil-edytor { display: flex; flex-direction: column; gap: 12px; padding: 8px 0 24px; }
+.profil-edytor h2 { font-size: 16px; margin: 12px 0 0; }
+.pole-profilu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pole-profilu label { flex: 0 0 160px; font-weight: 600; text-transform: capitalize; }
+.pole-profilu input { flex: 1 1 200px; min-width: 0; padding: 8px 10px; border: 1px solid var(--ramka); border-radius: 8px; background: var(--karta); color: inherit; }
+.pole-profilu.nowe input:first-child { flex: 0 1 160px; }
+.profil-edytor .wyczysc { align-self: flex-start; margin-top: 12px; }
+@media (max-width: 560px) { .pole-profilu label { flex-basis: 100%; } }
+.profil-edytor button {
+  padding: 8px 14px; border-radius: 8px; border: 1px solid var(--akcent);
+  background: var(--akcent); color: var(--akcent-tekst); font: inherit; cursor: pointer;
+}
+.profil-edytor button.drugi { background: var(--karta); color: var(--akcent); }
+.profil-edytor button:hover:not(:disabled) { background: var(--akcent-ciemny); color: var(--akcent-tekst); }
+.profil-edytor button.drugi:hover:not(:disabled) { background: var(--drugi-hover-tlo); color: var(--drugi-hover-tekst); }
+.profil-edytor button:disabled { opacity: 0.45; cursor: not-allowed; }

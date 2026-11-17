@@ -166,9 +166,11 @@ type ChatProps = {
   poczatkowaRozmowa: number | null;
   poczatkoweWiadomosci: UIMessage[];
   bladBazy?: string;
+  // Lekcja 5, W3: imię z profilu — do powitania w nowej rozmowie.
+  imie?: string | null;
 };
 
-export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy }: ChatProps) {
+export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy, imie }: ChatProps) {
   const router = useRouter();
   const [tryb, setTryb] = useState<"czat" | "analiza">("czat");
   const [text, setText] = useState("");
@@ -309,6 +311,9 @@ export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy
           <Link href="/history" className="link">
             Historia
           </Link>
+          <Link href="/profile" className="link">
+            Profil
+          </Link>
           <Link href="/dashboard" className="link">
             Podróż →
           </Link>
@@ -344,7 +349,17 @@ export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy
         <>
           <section className="messages" aria-label="Rozmowa">
             {bladBazy && <p className="error">{bladBazy}</p>}
-            {messages.length === 0 && <p className="empty">Napisz wiadomość albo wklej pytanie klienta. Tu pojawi się rozmowa.</p>}
+            {/* Nowa rozmowa zaczyna się powitaniem: po imieniu, a bez imienia — pytanie, jak się zwracać. */}
+            {messages.length === 0 && (
+              <div className="message assistant powitanie">
+                <strong>AI</strong>
+                <p>
+                  {imie
+                    ? `Cześć, ${imie}! W czym mogę dziś pomóc?`
+                    : "Cześć! Jak mam się do Ciebie zwracać? Napisz też, w czym mogę pomóc."}
+                </p>
+              </div>
+            )}
 
             {pokazObrazy(0)}
             {messages.map((message, indeks) => (

@@ -146,3 +146,54 @@ export const zapiszProfilNarzedzie = tool({
   }),
   execute: async ({ imie, fakty }) => zapiszProfil(imie, fakty),
 });
+
+// --- Lekcja 5, W3 (standard): ręczna edycja profilu na stronie /profile ---
+// Te same granice co w narzędziu: jeden wiersz, limity długości, zakaz danych wrażliwych.
+
+type Wynik = { ok: true } | { ok: false; blad: string };
+
+export async function zmienImie(imie: string): Promise<Wynik> {
+  const czyste = imie.trim().slice(0, MAX_IMIE);
+  if (PODEJRZANE_WARTOSCI.test(czyste)) return { ok: false, blad: "To nie wygląda na imię." };
+  const wiersz = await wierszProfilu();
+  const baza = supabase();
+  // Zmiana imienia aktualizuje ten sam wiersz — nie powstaje druga, sprzeczna wersja.
+  const { error } = wiersz
+    ? await baza.from("user_profiles").update({ name: czyste || null }).eq("id", wiersz.id)
+    : await baza.from("user_profiles").insert({ name: czyste || null, preferences: {} });
+  return error ? { ok: false, blad: error.message } : { ok: true };
+}
+
+export async function ustawFakt(nazwa: string, wartosc: string): Promise<Wynik> {
+  const klucz = oczyscNazwe(nazwa);
+  const tekst = wartosc.trim().slice(0, MAX_WARTOSC);
+  if (!klucz || !tekst) return { ok: false, blad: "Podaj nazwę i wartość." };
+  if (ZAKAZANE_NAZWY.test(klucz) || PODEJRZANE_WARTOSCI.test(tekst)) {
+    return { ok: false, blad: "Takich informacji nie zapisujemy (dane wrażliwe)." };
+  }
+  const wiersz = await wierszProfilu();
+  const preferencje = { ...tylkoTeksty(wiersz?.preferences ?? null), [klucz]: tekst };
+  if (Object.keys(preferencje).length > MAX_FAKTOW_W_PROFILU) {
+    return { ok: false, blad: `Limit ${MAX_FAKTOW_W_PROFILU} faktów w profilu.` };
+  }
+  const baza = supabase();
+  const { error } = wiersz
+    ? await baza.from("user_profiles").update({ preferences: preferencje }).eq("id", wiersz.id)
+    : await baza.from("user_profiles").insert({ preferences: preferencje });
+  return error ? { ok: false, blad: error.message } : { ok: true };
+}
+
+export async function usunFakt(nazwa: string): Promise<Wynik> {
+  const wiersz = await wierszProfilu();
+  if (!wiersz) return { ok: true };
+  const preferencje = tylkoTeksty(wiersz.preferences);
+  delete preferencje[nazwa];
+  const { error } = await supabase().from("user_profiles").update({ preferences: preferencje }).eq("id", wiersz.id);
+  return error ? { ok: false, blad: error.message } : { ok: true };
+}
+
+// „Wyczyść cały profil”: usuwamy wiersz — agent zapomina wszystko o użytkowniku.
+export async function wyczyscProfil(): Promise<Wynik> {
+  const { error } = await supabase().from("user_profiles").delete().gt("id", 0);
+  return error ? { ok: false, blad: error.message } : { ok: true };
+}

@@ -3,6 +3,7 @@ import type { UIMessage } from "ai";
 import Chat from "@/components/Chat";
 import Login from "@/components/Login";
 import { poprawnyNumer, wczytajRozmowe } from "@/lib/rozmowy";
+import { wczytajProfil } from "@/lib/profil";
 import { SESSION_COOKIE, isValidSession } from "@/lib/session";
 
 // Adres mówi, którą rozmowę pokazać:
@@ -34,8 +35,14 @@ export default async function Home({
     }
   }
 
+  // Lekcja 5, W3: imię do powitania. Brak bazy = zwykłe powitanie, czat działa dalej.
+  const imie = await wczytajProfil()
+    .then((p) => p?.name ?? null)
+    .catch(() => null);
+
   return (
     <Chat
+      imie={imie}
       // Inny klucz = czat budowany od zera (np. każde „+ Nowa rozmowa” ma własny znacznik w adresie).
       key={rozmowa ? `rozmowa-${rozmowa.id}` : `nowa-${parametry.nowa ?? ""}`}
       poczatkowaRozmowa={rozmowa?.id ?? null}
