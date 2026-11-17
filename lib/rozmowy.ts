@@ -54,15 +54,15 @@ export async function zapiszWymiane(conversationId: number, uzytkownik: string, 
   if (error) throw new Error(`Nie udało się zapisać wiadomości: ${error.message}`);
 }
 
-// Ostatnia rozmowa (najnowsza) z wiadomościami w kolejności zapisu — do pokazania po F5.
-export async function wczytajOstatniaRozmowe(): Promise<{ id: number; messages: UIMessage[] } | null> {
+// Rozmowa z wiadomościami w kolejności zapisu — do pokazania w czacie.
+// Z numerem: ta konkretna rozmowa (np. kliknięta w /history). Bez numeru: najnowsza (po F5).
+export async function wczytajRozmowe(id?: number | null): Promise<{ id: number; messages: UIMessage[] } | null> {
   const baza = supabase();
-  const { data: rozmowa, error } = await baza
-    .from("conversations")
-    .select("id")
-    .order("id", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const zapytanie = baza.from("conversations").select("id");
+  const { data: rozmowa, error } = await (id
+    ? zapytanie.eq("id", id)
+    : zapytanie.order("id", { ascending: false }).limit(1)
+  ).maybeSingle();
   if (error) throw new Error(`Nie udało się wczytać rozmowy: ${error.message}`);
   if (!rozmowa) return null;
 
@@ -81,4 +81,22 @@ export async function wczytajOstatniaRozmowe(): Promise<{ id: number; messages: 
       parts: [{ type: "text", text: w.content ?? "" }],
     }));
   return { id: rozmowa.id as number, messages };
+}
+
+export type WpisHistorii = { id: number; tytul: string; utworzono: string; wiadomosci: number };
+
+// Lista rozmów do /history: tytuł, data i liczba wiadomości, najnowsze na górze.
+export async function listaRozmow(limit = 100): Promise<WpisHistorii[]> {
+  const { data, error } = await supabase()
+    .from("conversations")
+    .select("id, title, created_at, messages(count)")
+    .order("id", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`Nie udało się wczytać historii: ${error.message}`);
+  return (data ?? []).map((r) => ({
+    id: r.id as number,
+    tytul: (r.title as string | null) || "Rozmowa bez tytułu",
+    utworzono: r.created_at as string,
+    wiadomosci: (r.messages as { count: number }[] | null)?.[0]?.count ?? 0,
+  }));
 }

@@ -567,3 +567,14 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .podpowiedzi li.aktywna, .podpowiedzi li:hover { background: var(--szkic-tlo); }
 .podpowiedzi li.brak-wynikow { cursor: default; font-size: 13px; color: var(--tekst-2); }
 .podpowiedzi li.brak-wynikow:hover { background: none; }
+
+/* Lekcja 5, W2: lista rozmów na /history */
+.lista-rozmow { list-style: none; margin: 8px 0 24px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lista-rozmow a {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 12px 14px; border: 1px solid var(--ramka); border-radius: 12px; background: var(--karta);
+  color: inherit; text-decoration: none;
+}
+.lista-rozmow a:hover { background: var(--drugi-hover-tlo); }
+.lista-rozmow .tytul { font-weight: 600; overflow-wrap: anywhere; }
+.lista-rozmow small { color: var(--tekst-2); }

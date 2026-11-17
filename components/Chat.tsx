@@ -188,6 +188,14 @@ export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy
       }
     }
   }, [messages, rozmowaId]);
+
+  // Adres w pasku przeglądarki pokazuje bieżącą rozmowę — dzięki temu F5 otwiera tę samą rozmowę.
+  useEffect(() => {
+    const adres = rozmowaId ? `/?rozmowa=${rozmowaId}` : "/?nowa=1";
+    if (window.location.pathname + window.location.search !== adres) {
+      window.history.replaceState(null, "", adres);
+    }
+  }, [rozmowaId]);
   const [plik, setPlik] = useState<File | undefined>();
   const [bladPliku, setBladPliku] = useState<string | undefined>();
   const [obrazy, setObrazy] = useState<Obraz[]>([]);
@@ -302,6 +310,9 @@ export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy
           <button type="button" className="link" onClick={nowaRozmowa} disabled={busy}>
             + Nowa rozmowa
           </button>
+          <Link href="/history" className="link">
+            Historia
+          </Link>
           <Link href="/dashboard" className="link">
             Podróż →
           </Link>
