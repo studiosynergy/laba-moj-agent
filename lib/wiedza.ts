@@ -1,0 +1,161 @@
+import { embed, embedMany, tool } from "ai";
+import { z } from "zod";
+import { DLUGOSC_EMBEDDINGU, modelEmbeddingow } from "@/lib/model";
+import { supabase } from "@/lib/supabase";
+
+// Lekcja 6, W2: baza wiedzy — dokument → fragmenty → embeddingi → tabele documents i chunks.
+// Tylko serwer (przez lib/supabase.ts). Granice: tytuł do 200 znaków, treść do 20 000 znaków,
+// fragment do 800 znaków, najwyżej 100 fragmentów na dokument.
+export const MAX_TYTUL = 200;
+export const MAX_TRESC = 20_000;
+const MAX_FRAGMENT = 800;
+const MAX_FRAGMENTOW = 100;
+
+type Wynik = { ok: true; tytul: string; fragmenty: number; uzupelnione: number } | { ok: false; blad: string };
+
+// Jeden akapit (tekst oddzielony pustą linią) = jeden fragment. Krótkich akapitów nie łączymy.
+// Akapit dłuższy niż 800 znaków dzielimy na granicy zdania.
+export function podzielNaFragmenty(tresc: string): string[] {
+  const akapity = tresc
+    .replace(/\r\n/g, "\n")
+    .split(/\n\s*\n/)
+    .map((a) => a.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+
+  const fragmenty: string[] = [];
+  for (const akapit of akapity) {
+    if (akapit.length <= MAX_FRAGMENT) {
+      fragmenty.push(akapit);
+      continue;
+    }
+    let biezacy = "";
+    for (const zdanie of akapit.split(/(?<=[.!?…])\s+/)) {
+      // Pojedyncze zdanie dłuższe niż limit — tniemy na sztywno, żeby nic nie zginęło.
+      const kawalki = zdanie.length > MAX_FRAGMENT ? zdanie.match(new RegExp(`.{1,${MAX_FRAGMENT}}`, "g")) ?? [] : [zdanie];
+      for (const kawalek of kawalki) {
+        if (biezacy && (biezacy + " " + kawalek).length > MAX_FRAGMENT) {
+          fragmenty.push(biezacy);
+          biezacy = kawalek;
+        } else {
+          biezacy = biezacy ? `${biezacy} ${kawalek}` : kawalek;
+        }
+      }
+    }
+    if (biezacy) fragmenty.push(biezacy);
+  }
+  return fragmenty;
+}
+
+async function utworzEmbeddingi(teksty: string[]): Promise<number[][]> {
+  const { embeddings } = await embedMany({ model: modelEmbeddingow(), values: teksty });
+  if (embeddings.length !== teksty.length || embeddings.some((e) => e.length !== DLUGOSC_EMBEDDINGU)) {
+    throw new Error(`Model embeddingów zwrócił inną długość niż ${DLUGOSC_EMBEDDINGU}.`);
+  }
+  return embeddings;
+}
+
+// Fragmenty, które są w bazie bez embeddingu (np. z kroku A), dostają go przy kolejnym imporcie.
+async function uzupelnijBrakujace(): Promise<number> {
+  const db = supabase();
+  const { data, error } = await db.from("chunks").select("id, content").is("embedding", null).limit(MAX_FRAGMENTOW);
+  if (error) throw error;
+  if (!data?.length) return 0;
+  const embeddingi = await utworzEmbeddingi(data.map((c) => c.content));
+  for (let i = 0; i < data.length; i++) {
+    const { error: e } = await db.from("chunks").update({ embedding: embeddingi[i] }).eq("id", data[i].id);
+    if (e) throw e;
+  }
+  return data.length;
+}
+
+export async function dodajDokument(tytulWejscie: string, trescWejscie: string): Promise<Wynik> {
+  const tytul = tytulWejscie.trim();
+  const tresc = trescWejscie.trim();
+  if (!tytul) return { ok: false, blad: "Wpisz tytuł dokumentu." };
+  if (!tresc) return { ok: false, blad: "Wklej treść dokumentu." };
+  if (tytul.length > MAX_TYTUL) return { ok: false, blad: `Tytuł może mieć najwyżej ${MAX_TYTUL} znaków.` };
+  if (tresc.length > MAX_TRESC) return { ok: false, blad: `Treść może mieć najwyżej ${MAX_TRESC} znaków.` };
+
+  const fragmenty = podzielNaFragmenty(tresc);
+  if (fragmenty.length > MAX_FRAGMENTOW) {
+    return { ok: false, blad: `Dokument ma ${fragmenty.length} fragmentów, limit to ${MAX_FRAGMENTOW}. Podziel go na mniejsze.` };
+  }
+
+  // Najpierw embeddingi: jeśli model nie odpowie, nic nie trafia do bazy.
+  let embeddingi: number[][];
+  try {
+    embeddingi = await utworzEmbeddingi(fragmenty);
+  } catch (error) {
+    console.error("Błąd embeddingów:", error);
+    return { ok: false, blad: "Nie udało się utworzyć embeddingów (model embeddingów nie odpowiedział). Nic nie zapisano — spróbuj ponownie." };
+  }
+
+  const db = supabase();
+  const { data: dokument, error: bladDokumentu } = await db.from("documents").insert({ title: tytul }).select("id").single();
+  if (bladDokumentu || !dokument) {
+    console.error("Błąd zapisu dokumentu:", bladDokumentu);
+    return { ok: false, blad: "Baza danych nie zapisała dokumentu. Spróbuj ponownie." };
+  }
+
+  const wiersze = fragmenty.map((content, chunk_index) => ({
+    document_id: dokument.id,
+    chunk_index,
+    content,
+    embedding: embeddingi[chunk_index],
+  }));
+  const { error: bladFragmentow } = await db.from("chunks").insert(wiersze);
+  if (bladFragmentow) {
+    console.error("Błąd zapisu fragmentów:", bladFragmentow);
+    // Sprzątamy niedokończony dokument (fragmenty usuwa relacja z Cascade).
+    await db.from("documents").delete().eq("id", dokument.id);
+    return { ok: false, blad: "Baza danych nie zapisała fragmentów. Dokument usunięto — spróbuj ponownie." };
+  }
+
+  let uzupelnione = 0;
+  try {
+    uzupelnione = await uzupelnijBrakujace();
+  } catch (error) {
+    // Nowy dokument jest kompletny; starsze fragmenty bez embeddingu spróbujemy przy następnym imporcie.
+    console.error("Błąd uzupełniania embeddingów:", error);
+  }
+
+  return { ok: true, tytul, fragmenty: fragmenty.length, uzupelnione };
+}
+
+// --- Lekcja 6, W3: searchKnowledge — wyszukiwanie w bazie wiedzy ---
+// Granice: pytanie do 500 znaków, zawsze 5 fragmentów, fragment skrócony do 1000 znaków.
+// Narzędzie tylko CZYTA bazę — agent nie może dodawać ani zmieniać dokumentów.
+const MAX_PYTANIE = 500;
+// 5, nie 3: przy wielu dokumentach jednej firmy akapit z ceną bywał dopiero 4. (test 19.11.2026).
+const LICZBA_WYNIKOW = 5;
+
+type Fragment = { tytul: string; tresc: string; podobienstwo: number };
+
+export async function szukajWiedzy(pytanie: string): Promise<{ ok: true; fragmenty: Fragment[] } | { ok: false; blad: string }> {
+  try {
+    const { embedding } = await embed({ model: modelEmbeddingow(), value: pytanie.slice(0, MAX_PYTANIE) });
+    const { data, error } = await supabase().rpc("match_chunks", { query_embedding: embedding, match_count: LICZBA_WYNIKOW });
+    if (error) throw error;
+    const fragmenty = (data ?? []).map((r: { title: string; content: string; similarity: number }) => ({
+      tytul: r.title,
+      tresc: r.content.slice(0, 1000),
+      podobienstwo: Math.round(r.similarity * 1000) / 1000,
+    }));
+    if (fragmenty.length === 0) return { ok: true, fragmenty: [] };
+    return { ok: true, fragmenty };
+  } catch (error) {
+    console.error("Błąd searchKnowledge:", error);
+    return { ok: false, blad: "Baza wiedzy nie odpowiada. Nie udało się sprawdzić dokumentów firmy." };
+  }
+}
+
+export const searchKnowledgeNarzedzie = tool({
+  description:
+    "Wyszukuje w bazie wiedzy firmy (cenniki, FAQ, regulaminy, oferta). Używaj przy każdym pytaniu o firmę, " +
+    "ofertę, ceny, pakiety, zasady współpracy i regulamin. Zwraca 5 najbardziej pasujących znaczeniem fragmentów " +
+    "z tytułem dokumentu i podobieństwem (0–1). Tylko odczyt.",
+  inputSchema: z.object({
+    pytanie: z.string().trim().min(1).max(MAX_PYTANIE).describe("Pytanie użytkownika własnymi słowami, po polsku"),
+  }),
+  execute: async ({ pytanie }) => szukajWiedzy(pytanie),
+});

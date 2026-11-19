@@ -9,6 +9,7 @@ import {
 } from "ai";
 import { SESSION_COOKIE, isValidSession, readCookie } from "@/lib/session";
 import { STUDIO_NOVA_INSTRUCTIONS } from "@/lib/studio-nova";
+import { searchKnowledgeNarzedzie } from "@/lib/wiedza";
 import {
   czasNarzedzie,
   kalkulator,
@@ -147,6 +148,8 @@ export async function POST(req: Request) {
     pobierzObraz,
     // Lekcja 5, W3: zapis faktów o użytkowniku do user_profiles (granice w lib/profil.ts).
     zapiszProfil: zapiszProfilNarzedzie,
+    // Lekcja 6, W3: wyszukiwanie w bazie wiedzy (tylko odczyt, granice w lib/wiedza.ts).
+    searchKnowledge: searchKnowledgeNarzedzie,
   }, stan);
   nazwyNarzedzi.push(...Object.keys(tools));
 

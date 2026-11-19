@@ -596,3 +596,23 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .profil-edytor button:hover:not(:disabled) { background: var(--akcent-ciemny); color: var(--akcent-tekst); }
 .profil-edytor button.drugi:hover:not(:disabled) { background: var(--drugi-hover-tlo); color: var(--drugi-hover-tekst); }
 .profil-edytor button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Lekcja 6, W2: formularz bazy wiedzy (/upload) */
+.upload-form label { font-size: 13px; color: var(--tekst-2); }
+.upload-form input,
+.upload-form textarea {
+  width: 100%;
+  padding: 12px 14px;
+  font: inherit;
+  color: var(--tekst);
+  background: var(--karta);
+  border: 1px solid var(--ramka);
+  border-radius: 12px;
+  box-shadow: var(--cien);
+}
+.upload-form textarea { resize: vertical; }
+.upload-form input:focus,
+.upload-form textarea:focus { outline: none; border-color: var(--obwodka-pola); box-shadow: 0 0 0 4px var(--szalwia); }
+.upload-form button { align-self: flex-start; }
+.upload-form .podtytul { margin: -6px 0 0; font-size: 12px; }
+.upload-form .zalacznik { margin: 0; }

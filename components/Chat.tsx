@@ -24,6 +24,7 @@ const NAZWY_NARZEDZI: Record<string, string> = {
   szukajObrazu: "🖼️ szukam obrazów",
   pobierzObraz: "📥 pobieram obrazek",
   zapiszProfil: "🧠 zapamiętuję",
+  searchKnowledge: "🗂️ baza wiedzy",
 };
 
 // Jeden endpoint agenta: czat idzie do /api/agent w trybie "chat".
@@ -313,6 +314,9 @@ export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy
           </Link>
           <Link href="/profile" className="link">
             Profil
+          </Link>
+          <Link href="/upload" className="link">
+            Baza wiedzy
           </Link>
           <Link href="/dashboard" className="link">
             Podróż →

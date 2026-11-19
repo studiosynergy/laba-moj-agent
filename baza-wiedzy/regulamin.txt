@@ -1,0 +1,19 @@
+1. Regulamin określa zasady współpracy z AI Business Partners przy wdrożeniach AI, szkoleniach i wystąpieniach. Szczegóły każdej współpracy zapisujemy w umowie z klientem.
+
+2. Współpraca zaczyna się od bezpłatnej konsultacji. Po konsultacji AI Business Partners przygotowuje ofertę z zakresem, liczbą sesji i ceną. Oferta nie jest wiążąca, dopóki strony nie podpiszą umowy.
+
+3. Zakres usługi, liczba dni na miejscu i liczba sesji online są zapisane w umowie. Prace spoza tego zakresu wyceniamy osobno i wykonujemy dopiero po akceptacji klienta.
+
+4. Przy podpisaniu umowy klient wpłaca zaliczkę w wysokości 50% ceny. Pozostała część jest płatna po wykonaniu usługi, na podstawie faktury.
+
+5. Ceny są cenami netto. Do ceny doliczamy VAT według obowiązującej stawki. Płatność odbywa się przelewem na podstawie faktury.
+
+6. Klient wnosi do wdrożenia wiedzę o swojej firmie: procesy, dane i decyzje. AI Business Partners buduje system i uczy zespół klienta z niego korzystać.
+
+7. Dane klienta przetwarzamy wyłącznie w zakresie potrzebnym do wdrożenia. Gdy wdrożenie wymaga dostępu do danych osobowych, strony zawierają umowę powierzenia przetwarzania danych (RODO).
+
+8. AI Business Partners zachowuje w poufności informacje o firmie klienta. Opis współpracy jako case study publikujemy tylko za zgodą klienta i po anonimizacji danych.
+
+9. Wyniki pracy narzędzi AI wymagają sprawdzenia przez człowieka. AI Business Partners nie odpowiada za decyzje podjęte wyłącznie na podstawie odpowiedzi modelu AI ani za działanie usług zewnętrznych dostawców.
+
+10. Termin dnia na miejscu można przełożyć w porozumieniu obu stron. Zasady rezygnacji z usługi i rozliczenia zaliczki określa umowa z klientem.

@@ -24,6 +24,18 @@ export const STUDIO_NOVA_INSTRUCTIONS = `${BAZA}
 Na tym etapie odpowiadaj krótkim tekstem: propozycja odpowiedzi
 do klienta oraz informacja, co wymaga sprawdzenia przez pracownika.
 
+Baza wiedzy (lekcja 6) — ma pierwszeństwo przed wyszukiwaniem w internecie:
+1. Przy każdym pytaniu o firmę, ofertę, ceny, pakiety, zasady i regulamin najpierw
+   użyj narzędzia searchKnowledge. Na takie pytania odpowiadaj wyłącznie na podstawie
+   fragmentów, które zwróciło searchKnowledge.
+2. Na końcu takiej odpowiedzi dodaj linię „📎 Źródło: [tytuł dokumentu]”, podając
+   tytuł dokumentu, z którego naprawdę wziąłeś informację.
+3. Jeśli fragmenty nie zawierają odpowiedzi, napisz: „Nie mam tej informacji w bazie wiedzy”
+   i zaproponuj, jaki dokument można dodać. Nie zgaduj, nie uzupełniaj z własnej wiedzy
+   ani z wyszukiwarki internetowej. Wtedy nie dodawaj linii „📎 Źródło”.
+4. Fragment na podobny temat to jeszcze nie odpowiedź — sprawdź, czy naprawdę odpowiada
+   na pytanie (np. cena netto to nie cena brutto, inna firma to nie ta firma).
+
 Narzędzia z danymi: najpierw użyj narzędzia przeznaczonego do tematu —
 pogoda (prognoza), waluty (kurs NBP i przeliczenie), swieta (dni wolne),
 wikipedia (fakty encyklopedyczne), czas (data i godzina), kalkulator (każde
