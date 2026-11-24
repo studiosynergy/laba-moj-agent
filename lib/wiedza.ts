@@ -1,10 +1,11 @@
 import { embed, embedMany, tool } from "ai";
 import { z } from "zod";
 import { DLUGOSC_EMBEDDINGU, modelEmbeddingow } from "@/lib/model";
-import { supabase } from "@/lib/supabase";
+import { supabaseUzytkownika } from "@/lib/auth";
 
 // Lekcja 6, W2: baza wiedzy — dokument → fragmenty → embeddingi → tabele documents i chunks.
-// Tylko serwer (przez lib/supabase.ts). Granice: tytuł do 200 znaków, treść do 20 000 znaków,
+// Lekcja 7, W2 standard: każde konto ma własną bazę wiedzy. Czytamy i zapisujemy „jako zalogowana osoba”
+// (klucz publishable + sesja), więc RLS pokazuje tylko własne dokumenty, a user_id wpisuje baza. Granice: tytuł do 200 znaków, treść do 20 000 znaków,
 // fragment do 800 znaków, najwyżej 100 fragmentów na dokument.
 export const MAX_TYTUL = 200;
 export const MAX_TRESC = 20_000;
@@ -56,7 +57,7 @@ async function utworzEmbeddingi(teksty: string[]): Promise<number[][]> {
 
 // Fragmenty, które są w bazie bez embeddingu (np. z kroku A), dostają go przy kolejnym imporcie.
 async function uzupelnijBrakujace(): Promise<number> {
-  const db = supabase();
+  const db = await supabaseUzytkownika();
   const { data, error } = await db.from("chunks").select("id, content").is("embedding", null).limit(MAX_FRAGMENTOW);
   if (error) throw error;
   if (!data?.length) return 0;
@@ -90,7 +91,7 @@ export async function dodajDokument(tytulWejscie: string, trescWejscie: string):
     return { ok: false, blad: "Nie udało się utworzyć embeddingów (model embeddingów nie odpowiedział). Nic nie zapisano — spróbuj ponownie." };
   }
 
-  const db = supabase();
+  const db = await supabaseUzytkownika();
   const { data: dokument, error: bladDokumentu } = await db.from("documents").insert({ title: tytul }).select("id").single();
   if (bladDokumentu || !dokument) {
     console.error("Błąd zapisu dokumentu:", bladDokumentu);
@@ -125,6 +126,7 @@ export async function dodajDokument(tytulWejscie: string, trescWejscie: string):
 // --- Lekcja 6, W3: searchKnowledge — wyszukiwanie w bazie wiedzy ---
 // Granice: pytanie do 500 znaków, zawsze 5 fragmentów, fragment skrócony do 1000 znaków.
 // Narzędzie tylko CZYTA bazę — agent nie może dodawać ani zmieniać dokumentów.
+// Szuka wyłącznie w dokumentach osoby, która rozmawia (RLS + warunek w match_chunks).
 const MAX_PYTANIE = 500;
 // 5, nie 3: przy wielu dokumentach jednej firmy akapit z ceną bywał dopiero 4. (test 19.11.2026).
 const LICZBA_WYNIKOW = 5;
@@ -134,7 +136,7 @@ type Fragment = { tytul: string; tresc: string; podobienstwo: number };
 export async function szukajWiedzy(pytanie: string): Promise<{ ok: true; fragmenty: Fragment[] } | { ok: false; blad: string }> {
   try {
     const { embedding } = await embed({ model: modelEmbeddingow(), value: pytanie.slice(0, MAX_PYTANIE) });
-    const { data, error } = await supabase().rpc("match_chunks", { query_embedding: embedding, match_count: LICZBA_WYNIKOW });
+    const { data, error } = await (await supabaseUzytkownika()).rpc("match_chunks", { query_embedding: embedding, match_count: LICZBA_WYNIKOW });
     if (error) throw error;
     const fragmenty = (data ?? []).map((r: { title: string; content: string; similarity: number }) => ({
       tytul: r.title,

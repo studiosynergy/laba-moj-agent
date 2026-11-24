@@ -107,10 +107,16 @@ export async function POST(req: Request) {
   let conversationId: number;
   try {
     const zPrzegladarki = poprawnyNumer(body.conversationId);
-    conversationId =
-      zPrzegladarki && (await istniejeRozmowa(zPrzegladarki))
-        ? zPrzegladarki
-        : await utworzRozmowe(tekstUzytkownika);
+    if (zPrzegladarki) {
+      // Lekcja 7, W2 standard: numer z przeglądarki to tylko prośba. RLS pokazuje wyłącznie własne rozmowy,
+      // więc cudza (albo nieistniejąca) wygląda tak samo: „Nie znaleziono” — bez zapisu i bez żadnych danych.
+      if (!(await istniejeRozmowa(zPrzegladarki))) {
+        return new Response("Nie znaleziono rozmowy.", { status: 404 });
+      }
+      conversationId = zPrzegladarki;
+    } else {
+      conversationId = await utworzRozmowe(tekstUzytkownika);
+    }
   } catch (error) {
     console.error("Błąd bazy:", error);
     return new Response("Baza danych nie odpowiada. Sprawdź NEXT_PUBLIC_SUPABASE_URL i NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY w .env.local.", {

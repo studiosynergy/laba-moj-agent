@@ -27,7 +27,8 @@ export default async function Home({
   if (!nowa) {
     try {
       rozmowa = await wczytajRozmowe(wybrana);
-      if (wybrana && !rozmowa) bladBazy = "Nie ma takiej rozmowy. Zaczynasz nową.";
+      // Cudza albo nieistniejąca rozmowa wygląda tak samo (RLS): komunikat bez żadnych danych.
+      if (wybrana && !rozmowa) bladBazy = "Nie znaleziono rozmowy.";
     } catch (error) {
       console.error("Błąd odczytu rozmowy:", error);
       bladBazy = "Nie udało się wczytać zapisanej rozmowy z bazy.";
