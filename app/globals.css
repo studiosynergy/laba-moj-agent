@@ -171,6 +171,11 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 /* Podświetlenie szałwią pod słowem (.hl z AIBP) */
 .hl { background: var(--szalwia); color: var(--tusz); padding: 0 0.14em; border-radius: 0.12em; }
 .podtytul { margin: 2px 0 0; font-size: 14px; color: var(--tekst-2); }
+/* Nazwa nie daje się ścisnąć w wąską kolumnę: gdy brakuje miejsca, przyciski schodzą do drugiej linii. */
+.topbar { flex-wrap: wrap; }
+.topbar .marka { flex: 1 1 280px; }
+.topbar .akcje { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
+.plakietka-asystent { white-space: nowrap; }
 
 /* --- Przełącznik trybów --- */
 .tryby {
