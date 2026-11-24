@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import PrzelacznikTrybu from "@/components/PrzelacznikTrybu";
 import type { Dashboard as DaneDashboardu, Karta } from "@/lib/dashboard";
+import KtoZalogowany from "@/components/KtoZalogowany";
 
 // Lekcja 4, W3: asystent podróży — pięć kart z godziną pobrania i podsumowanie od agenta.
 type Dane = Extract<DaneDashboardu, { ok: true }>;
@@ -73,7 +74,15 @@ function opisMiejsca(p: Podpowiedz) {
   return `${gdzie}${ludzie}`;
 }
 
-export default function Dashboard({ email }: { email?: string | null }) {
+export default function Dashboard({
+  email,
+  imieKonta,
+  avatar,
+}: {
+  email?: string | null;
+  imieKonta?: string | null;
+  avatar?: string | null;
+}) {
   const router = useRouter();
   const [miasto, setMiasto] = useState("");
   const [data, setData] = useState(zaTydzien());
@@ -192,11 +201,7 @@ export default function Dashboard({ email }: { email?: string | null }) {
             ← Czat
           </Link>
           <PrzelacznikTrybu />
-          {email && (
-            <span className="kto-zalogowany" title="Zalogowano jako">
-              {email}
-            </span>
-          )}
+          <KtoZalogowany imie={imieKonta} email={email} avatar={avatar} />
           <button type="button" className="link" onClick={logout}>
             Wyloguj
           </button>

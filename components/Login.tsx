@@ -36,11 +36,16 @@ function poPolsku(kod: string | undefined, zakladka: Zakladka) {
   }
 }
 
-export default function Login({ powrot = "/" }: { powrot?: string }) {
+const KOMUNIKATY_GOOGLE: Record<string, string> = {
+  anulowano: "Logowanie przez Google zostało anulowane. Spróbuj ponownie albo zaloguj się e-mailem.",
+  blad: "Nie udało się zalogować przez Google. Spróbuj ponownie albo zaloguj się e-mailem.",
+};
+
+export default function Login({ powrot = "/", bladGoogle }: { powrot?: string; bladGoogle?: string }) {
   const [zakladka, setZakladka] = useState<Zakladka>("logowanie");
   const [email, setEmail] = useState("");
   const [haslo, setHaslo] = useState("");
-  const [blad, setBlad] = useState("");
+  const [blad, setBlad] = useState(bladGoogle ? (KOMUNIKATY_GOOGLE[bladGoogle] ?? KOMUNIKATY_GOOGLE.blad) : "");
   const [busy, setBusy] = useState(false);
 
   function zmienZakladke(nowa: Zakladka) {
@@ -86,6 +91,30 @@ export default function Login({ powrot = "/" }: { powrot?: string }) {
     window.location.replace(bezpiecznyPowrot(powrot));
   }
 
+  // Lekcja 7, W3: logowanie przez Google (Supabase Auth, przepływ z kodem wymienianym na serwerze).
+  // Adres powrotu = adres, pod którym aplikacja właśnie działa + /auth/callback (nie localhost na sztywno).
+  async function zalogujPrzezGoogle() {
+    if (busy) return;
+    setBusy(true);
+    setBlad("");
+    const powrotPoLogowaniu = new URL("/auth/callback", window.location.origin);
+    const cel = bezpiecznyPowrot(powrot);
+    if (cel !== "/") powrotPoLogowaniu.searchParams.set("next", cel);
+    const { error } = await supabasePrzegladarka().auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: powrotPoLogowaniu.toString() },
+    });
+    // Bez błędu przeglądarka właśnie przechodzi na stronę Google.
+    if (error) {
+      setBusy(false);
+      setBlad(
+        error.code === "validation_failed" || /provider is not enabled/i.test(error.message)
+          ? "Logowanie przez Google nie jest jeszcze włączone w Supabase."
+          : KOMUNIKATY_GOOGLE.blad,
+      );
+    }
+  }
+
   return (
     <main className="chat login">
       <div className="login-karta">
@@ -94,6 +123,17 @@ export default function Login({ powrot = "/" }: { powrot?: string }) {
           <h1>AI Business Partners</h1>
           <p className="podtytul">Zaloguj się albo załóż konto, żeby rozmawiać z asystentem</p>
         </div>
+
+        <button type="button" className="google" onClick={zalogujPrzezGoogle} disabled={busy}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">
+            <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z" />
+            <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z" />
+            <path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z" />
+            <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z" />
+          </svg>
+          {busy ? "Chwileczkę…" : "Zaloguj przez Google"}
+        </button>
+        <p className="lub">albo e-mailem</p>
 
         <nav className="tryby" aria-label="Logowanie lub rejestracja">
           <button

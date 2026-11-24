@@ -624,13 +624,29 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 
 /* Lekcja 7, W1: e-mail zalogowanej osoby w nagłówku, zakładki na stronie logowania */
 .kto-zalogowany {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
   color: var(--tekst-2);
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 240px;
+}
+.kto-nazwa { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; flex: none; object-fit: cover; }
+.avatar-litera {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600; background: var(--szalwia); color: var(--szalwia-d);
 }
 .login .tryby { margin: 4px 0 8px; }
 .login .composer input[type="email"],
 .login .composer input[type="password"] { flex-basis: 100%; }
+
+/* Lekcja 7, W3: przycisk Google i oddzielenie od logowania e-mailem */
+.login button.google {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; padding: 12px 16px; font: inherit; font-size: 15px; font-weight: 500;
+  background: var(--karta); color: var(--tekst); border: 1px solid var(--ramka); border-radius: 12px; cursor: pointer;
+}
+.login button.google:hover:not(:disabled) { border-color: var(--tekst); }
+.login button.google:disabled { opacity: 0.6; cursor: not-allowed; }
+.login .lub { margin: 10px 0 2px; text-align: center; font-size: 13px; color: var(--tekst-2); }

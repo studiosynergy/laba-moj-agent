@@ -9,7 +9,10 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const powrot = bezpiecznyPowrot((await searchParams).next);
+  const parametry = await searchParams;
+  const powrot = bezpiecznyPowrot(parametry.next);
   if (await zalogowanyUzytkownik()) redirect(powrot);
-  return <Login powrot={powrot} />;
+  // W3: powrót z Google z błędem albo po anulowaniu — tylko znany kod, nigdy tekst z adresu.
+  const bladGoogle = parametry.blad === "anulowano" || parametry.blad === "blad" ? parametry.blad : undefined;
+  return <Login powrot={powrot} bladGoogle={bladGoogle} />;
 }

@@ -44,6 +44,8 @@ export default async function Home({
     <Chat
       imie={imie}
       email={uzytkownik.email}
+      imieKonta={uzytkownik.imie}
+      avatar={uzytkownik.avatar}
       // Inny klucz = czat budowany od zera (np. każde „+ Nowa rozmowa” ma własny znacznik w adresie).
       key={rozmowa ? `rozmowa-${rozmowa.id}` : `nowa-${parametry.nowa ?? ""}`}
       poczatkowaRozmowa={rozmowa?.id ?? null}

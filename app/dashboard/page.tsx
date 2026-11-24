@@ -6,5 +6,5 @@ import { zalogowanyUzytkownik } from "@/lib/auth";
 export default async function DashboardPage() {
   const uzytkownik = await zalogowanyUzytkownik();
   if (!uzytkownik) redirect("/login");
-  return <Dashboard email={uzytkownik.email} />;
+  return <Dashboard email={uzytkownik.email} imieKonta={uzytkownik.imie} avatar={uzytkownik.avatar} />;
 }

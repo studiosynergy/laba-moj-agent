@@ -8,6 +8,7 @@ import Analiza from "@/components/Analiza";
 import PrzelacznikTrybu from "@/components/PrzelacznikTrybu";
 import { DOZWOLONE_TYPY, MAX_OPIS_OBRAZU, MAX_ROZMIAR_B } from "@/lib/obrazy";
 import { DefaultChatTransport, getToolName, isToolUIPart, type UIMessage } from "ai";
+import KtoZalogowany from "@/components/KtoZalogowany";
 
 // Etykiety użytych narzędzi nad odpowiedzią. Brak narzędzi = brak etykiet.
 const NAZWY_NARZEDZI: Record<string, string> = {
@@ -170,9 +171,11 @@ type ChatProps = {
   // Lekcja 5, W3: imię z profilu — do powitania w nowej rozmowie.
   imie?: string | null;
   email?: string | null;
+  imieKonta?: string | null;
+  avatar?: string | null;
 };
 
-export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy, imie, email }: ChatProps) {
+export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy, imie, email, imieKonta, avatar }: ChatProps) {
   const router = useRouter();
   const [tryb, setTryb] = useState<"czat" | "analiza">("czat");
   const [text, setText] = useState("");
@@ -324,11 +327,7 @@ export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy
             Podróż →
           </Link>
           <PrzelacznikTrybu />
-          {email && (
-            <span className="kto-zalogowany" title="Zalogowano jako">
-              {email}
-            </span>
-          )}
+          <KtoZalogowany imie={imieKonta} email={email} avatar={avatar} />
           <button type="button" className="link" onClick={logout}>
             Wyloguj
           </button>
