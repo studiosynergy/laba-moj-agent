@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import BezStarychDanych from "@/components/BezStarychDanych";
 
 export const metadata: Metadata = {
   title: "Asystent · AI Business Partners",
@@ -15,7 +16,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: skryptTrybu }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <BezStarychDanych />
+        {children}
+      </body>
     </html>
   );
 }

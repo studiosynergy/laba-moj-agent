@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { DOMYSLNY_POWROT, bezpiecznyPowrot } from "@/lib/powrot";
 
 // Lekcja 7, W1: proxy (w Next.js 16 tak nazywa się dawne middleware) działa przed każdą stroną.
 // 1. Odświeża sesję Supabase i zapisuje nowe ciasteczka (dla serwera i dla przeglądarki).
@@ -42,11 +43,18 @@ export async function proxy(request: NextRequest) {
     const cel = request.nextUrl.clone();
     cel.pathname = "/login";
     cel.search = "";
+    // W1 standard: zapamiętujemy, dokąd ktoś chciał wejść (tylko ścieżka wewnątrz aplikacji).
+    const powrot = bezpiecznyPowrot(sciezka + request.nextUrl.search);
+    if (powrot !== DOMYSLNY_POWROT) cel.searchParams.set("next", powrot);
     const przekierowanie = NextResponse.redirect(cel);
     // Ciasteczka odświeżone wyżej idą też z przekierowaniem.
     for (const c of odpowiedz.cookies.getAll()) przekierowanie.cookies.set(c);
     return przekierowanie;
   }
+
+  // W1 standard: strony z danymi nie trafiają do pamięci przeglądarki —
+  // po wylogowaniu przycisk „Wstecz” musi zapytać serwer, a ten odeśle na /login.
+  if (!api) odpowiedz.headers.set("Cache-Control", "private, no-store");
 
   return odpowiedz;
 }

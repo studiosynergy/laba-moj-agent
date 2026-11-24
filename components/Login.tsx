@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { supabasePrzegladarka } from "@/lib/auth-przegladarka";
+import { bezpiecznyPowrot } from "@/lib/powrot";
 
 // Lekcja 7, W1: logowanie e-mailem i hasłem przez Supabase Auth (zamiast wspólnego hasła).
 type Zakladka = "logowanie" | "rejestracja";
@@ -35,7 +36,7 @@ function poPolsku(kod: string | undefined, zakladka: Zakladka) {
   }
 }
 
-export default function Login() {
+export default function Login({ powrot = "/" }: { powrot?: string }) {
   const [zakladka, setZakladka] = useState<Zakladka>("logowanie");
   const [email, setEmail] = useState("");
   const [haslo, setHaslo] = useState("");
@@ -81,7 +82,8 @@ export default function Login() {
       return;
     }
     // Pełne przejście (nie tylko router): serwer od razu widzi nową sesję z ciasteczek.
-    window.location.assign("/");
+    // Wracamy tam, dokąd ktoś chciał wejść — jeszcze raz sprawdzone, że to adres wewnątrz aplikacji.
+    window.location.replace(bezpiecznyPowrot(powrot));
   }
 
   return (

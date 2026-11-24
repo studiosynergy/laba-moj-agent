@@ -145,13 +145,22 @@ function sprawdzCiasteczka(odp: Response) {
 }
 
 // Przekierowanie na /login w obrębie tej samej domeny.
-async function oczekujLogin(odp: Response, opis: string) {
+// Jedyny dozwolony parametr to next = ścieżka wewnątrz aplikacji (W1 standard: powrót po logowaniu).
+// oczekiwanyPowrot: dokładna wartość next albo null, gdy next ma nie być wcale.
+async function oczekujLogin(odp: Response, opis: string, oczekiwanyPowrot?: string | null) {
   await odp.arrayBuffer();
   assert.ok([307, 308].includes(odp.status), `${opis}: oczekiwano 307/308, jest ${odp.status}`);
   const cel = new URL(odp.headers.get("location") ?? "", BAZA);
   assert.equal(cel.origin, ORIGIN, `${opis}: przekierowanie poza serwis: ${cel}`);
   assert.equal(cel.pathname, "/login", `${opis}: przekierowanie nie na /login: ${cel}`);
-  assert.equal(cel.search, "", `${opis}: przekierowanie niesie parametry: ${cel}`);
+  const klucze = [...cel.searchParams.keys()];
+  assert.ok(klucze.every((k) => k === "next"), `${opis}: przekierowanie niesie obce parametry: ${cel}`);
+  const next = cel.searchParams.get("next");
+  if (next !== null) {
+    assert.ok(next.startsWith("/") && !next.startsWith("//") && !next.includes("\\"), `${opis}: next poza aplikacją: ${next}`);
+    assert.equal(new URL(next, BAZA).origin, ORIGIN, `${opis}: next prowadzi poza serwis: ${next}`);
+  }
+  if (oczekiwanyPowrot !== undefined) assert.equal(next, oczekiwanyPowrot, `${opis}: zły adres powrotu`);
   sprawdzCiasteczka(odp);
 }
 
@@ -223,9 +232,35 @@ test("strony z podrobionym ciasteczkiem → przekierowanie na /login", opcje, as
   }
 });
 
-test("parametry z adresu nie przechodzą do przekierowania na /login", opcje, async () => {
+test("przekierowanie na /login zapamiętuje tylko ścieżkę wewnątrz aplikacji", opcje, async () => {
+  // Strona główna: nie ma czego zapamiętywać.
+  await oczekujLogin(await zapytanie("/"), "/", null);
+  // Chroniona strona: wracamy na nią po zalogowaniu.
+  await oczekujLogin(await zapytanie("/upload"), "/upload", "/upload");
+  await oczekujLogin(await zapytanie("/?rozmowa=5"), "/?rozmowa=5", "/?rozmowa=5");
+  // Obce adresy w parametrach zostają tylko tekstem wewnątrz ścieżki — nigdy celem powrotu.
   await oczekujLogin(await zapytanie("/?next=https://evil.example"), "/?next=…");
   await oczekujLogin(await zapytanie("/history?redirect=//evil.example&returnTo=https://evil.example"), "/history?redirect=…");
+});
+
+test("/login?next=… — zalogowanie nie jest potrzebne, żeby odrzucić obcy adres powrotu", opcje, async (t) => {
+  // Strona /login dla niezalogowanego to zawsze 200; obcy next nie może trafić do kodu strony jako cel.
+  for (const zly of ["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)"]) {
+    await t.test(zly, async () => {
+      const odp = await zapytanie(`/login?next=${encodeURIComponent(zly)}`);
+      const html = await odp.text();
+      assert.equal(odp.status, 200);
+      // Adres powrotu trafia do strony jako właściwość „powrot” — ma być „/”, nie obcy adres.
+      assert.doesNotMatch(html, /powrot\\?"\s*:\s*\\?"(?!\/\\?")[^"\\]*/, `obcy adres jako powrót w stronie: ${zly}`);
+      assert.match(html, /powrot\\?"\s*:\s*\\?"\/\\?"/, `brak domyślnego powrotu „/” w stronie: ${zly}`);
+    });
+  }
+});
+
+test("strony z danymi nie trafiają do pamięci przeglądarki (Cache-Control: no-store)", opcje, async () => {
+  const odp = await zapytanie("/login");
+  await odp.arrayBuffer();
+  assert.match(odp.headers.get("cache-control") ?? "", /no-store/, "brak no-store na stronie");
 });
 
 // --- 3. Próby przekierowania poza serwis ---
