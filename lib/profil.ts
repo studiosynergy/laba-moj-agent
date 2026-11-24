@@ -199,3 +199,16 @@ export async function wyczyscProfil(): Promise<Wynik> {
   const { error } = await (await supabaseUzytkownika()).from("user_profiles").delete().gt("id", 0);
   return error ? { ok: false, blad: error.message } : { ok: true };
 }
+
+// --- Lekcja 7, W3 (standard): imię z konta Google trafia do profilu ---
+// Gdy profil zalogowanej osoby nie ma imienia, a konto Google je ma, zapisujemy pierwsze słowo
+// („Bartłomiej Stanek” → „Bartłomiej”). Agent wita wtedy po imieniu już w pierwszej rozmowie.
+// Imię wpisane ręcznie albo przez zapiszProfil ma pierwszeństwo — nigdy go nie nadpisujemy.
+export async function imieDoPowitania(imieZKonta: string | null): Promise<string | null> {
+  const profil = await wczytajProfil();
+  if (profil?.name) return profil.name;
+  const pierwsze = imieZKonta?.trim().split(/\s+/)[0]?.slice(0, MAX_IMIE);
+  if (!pierwsze) return null;
+  const wynik = await zmienImie(pierwsze);
+  return wynik.ok ? pierwsze : null;
+}

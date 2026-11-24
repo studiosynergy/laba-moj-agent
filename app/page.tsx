@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import type { UIMessage } from "ai";
 import Chat from "@/components/Chat";
 import { poprawnyNumer, wczytajRozmowe } from "@/lib/rozmowy";
-import { wczytajProfil } from "@/lib/profil";
+import { imieDoPowitania } from "@/lib/profil";
 import { zalogowanyUzytkownik } from "@/lib/auth";
 
 // Adres mówi, którą rozmowę pokazać:
@@ -36,9 +36,8 @@ export default async function Home({
   }
 
   // Lekcja 5, W3: imię do powitania. Brak bazy = zwykłe powitanie, czat działa dalej.
-  const imie = await wczytajProfil()
-    .then((p) => p?.name ?? null)
-    .catch(() => null);
+  // Lekcja 7, W3 standard: pusty profil + konto Google → imię z Google trafia do profilu.
+  const imie = await imieDoPowitania(uzytkownik.imie).catch(() => null);
 
   return (
     <Chat
