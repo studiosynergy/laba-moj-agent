@@ -7,7 +7,7 @@ import {
   toUIMessageStream,
   type UIMessage,
 } from "ai";
-import { brakSesji, zalogowanyUzytkownik } from "@/lib/auth";
+import { brakSesji, supabaseUzytkownika, zalogowanyUzytkownik } from "@/lib/auth";
 import { STUDIO_NOVA_INSTRUCTIONS } from "@/lib/studio-nova";
 import { searchKnowledgeNarzedzie } from "@/lib/wiedza";
 import {
@@ -46,6 +46,8 @@ export const maxDuration = 75;
 export async function POST(req: Request) {
   // Najpierw sesja: bez niej nie dotykamy modelu.
   if (!(await zalogowanyUzytkownik())) return brakSesji();
+  // Lekcja 7, W2: połączenie z bazą jako zalogowana osoba — użyte też do zapisu po zakończeniu odpowiedzi.
+  const bazaUzytkownika = await supabaseUzytkownika();
 
   const apiKey = process.env.OPENROUTER_API_KEY;
   const model = process.env.OPENROUTER_MODEL;
@@ -111,7 +113,7 @@ export async function POST(req: Request) {
         : await utworzRozmowe(tekstUzytkownika);
   } catch (error) {
     console.error("Błąd bazy:", error);
-    return new Response("Baza danych nie odpowiada. Sprawdź SUPABASE_URL i SUPABASE_SECRET_KEY w .env.local.", {
+    return new Response("Baza danych nie odpowiada. Sprawdź NEXT_PUBLIC_SUPABASE_URL i NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY w .env.local.", {
       status: 503,
     });
   }
@@ -194,7 +196,7 @@ export async function POST(req: Request) {
       // Zapis po zakończeniu odpowiedzi (nie każdy kawałek streamingu): pytanie + gotowa odpowiedź, raz.
       onEnd: async ({ responseMessage }) => {
         try {
-          await zapiszWymiane(conversationId, tekstUzytkownika, tekstWiadomosci(responseMessage));
+          await zapiszWymiane(conversationId, tekstUzytkownika, tekstWiadomosci(responseMessage), bazaUzytkownika);
         } catch (error) {
           console.error("Błąd zapisu rozmowy:", error);
         }

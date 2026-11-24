@@ -1,13 +1,14 @@
 import { tool } from "ai";
 import { z } from "zod";
-import { supabase } from "@/lib/supabase";
+import { supabaseUzytkownika } from "@/lib/auth";
 
 // Pamięć o użytkowniku (lekcja 5, W3). Tylko serwer.
 // Tabela user_profiles: id, created_at, name (text), preferences (jsonb).
-// Do lekcji 7 aplikacja ma jednego właściciela (wspólne hasło), więc profil to JEDEN wiersz.
+// Lekcja 7, W2: każde konto ma JEDEN swój wiersz (unikalny user_id). Baza czytana „jako zalogowana osoba”,
+// więc RLS pokazuje i pozwala zmieniać tylko profil tej osoby; user_id wpisuje sama baza.
 //
 // Granice narzędzia zapiszProfil (pilnuje ich ten kod, nie instrukcja dla modelu):
-// - tylko jeden wiersz: zapis aktualizuje go, nie tworzy kolejnych,
+// - tylko jeden wiersz na osobę: zapis aktualizuje go, nie tworzy kolejnych,
 // - imię do 60 znaków, najwyżej 10 faktów na raz i 30 w profilu, nazwa do 40, wartość do 200 znaków,
 // - nowy fakt nie kasuje starych (ta sama nazwa = nowa wartość),
 // - odrzuca hasła, klucze, numery dokumentów/kont/kart i dane szczególnie wrażliwe (zdrowie, religia, poglądy…).
@@ -37,7 +38,7 @@ function oczyscNazwe(nazwa: string) {
 type Wiersz = { id: number; name: string | null; preferences: Record<string, unknown> | null };
 
 async function wierszProfilu(): Promise<Wiersz | null> {
-  const { data, error } = await supabase()
+  const { data, error } = await (await supabaseUzytkownika())
     .from("user_profiles")
     .select("id, name, preferences")
     .order("id", { ascending: true })
@@ -104,7 +105,7 @@ export async function zapiszProfil(imie: string | undefined, fakty: { nazwa: str
     return { ok: false as const, blad: "Nie ma nic do zapisania (te informacje są niedozwolone albo puste).", odrzucone };
   }
 
-  const baza = supabase();
+  const baza = (await supabaseUzytkownika());
   const wiersz = await wierszProfilu();
   // Nowy fakt nie kasuje starych: łączymy z tym, co już jest.
   const preferencje = { ...tylkoTeksty(wiersz?.preferences ?? null), ...nowe };
@@ -156,7 +157,7 @@ export async function zmienImie(imie: string): Promise<Wynik> {
   const czyste = imie.trim().slice(0, MAX_IMIE);
   if (PODEJRZANE_WARTOSCI.test(czyste)) return { ok: false, blad: "To nie wygląda na imię." };
   const wiersz = await wierszProfilu();
-  const baza = supabase();
+  const baza = (await supabaseUzytkownika());
   // Zmiana imienia aktualizuje ten sam wiersz — nie powstaje druga, sprzeczna wersja.
   const { error } = wiersz
     ? await baza.from("user_profiles").update({ name: czyste || null }).eq("id", wiersz.id)
@@ -176,7 +177,7 @@ export async function ustawFakt(nazwa: string, wartosc: string): Promise<Wynik> 
   if (Object.keys(preferencje).length > MAX_FAKTOW_W_PROFILU) {
     return { ok: false, blad: `Limit ${MAX_FAKTOW_W_PROFILU} faktów w profilu.` };
   }
-  const baza = supabase();
+  const baza = (await supabaseUzytkownika());
   const { error } = wiersz
     ? await baza.from("user_profiles").update({ preferences: preferencje }).eq("id", wiersz.id)
     : await baza.from("user_profiles").insert({ preferences: preferencje });
@@ -188,12 +189,13 @@ export async function usunFakt(nazwa: string): Promise<Wynik> {
   if (!wiersz) return { ok: true };
   const preferencje = tylkoTeksty(wiersz.preferences);
   delete preferencje[nazwa];
-  const { error } = await supabase().from("user_profiles").update({ preferences: preferencje }).eq("id", wiersz.id);
+  const { error } = await (await supabaseUzytkownika()).from("user_profiles").update({ preferences: preferencje }).eq("id", wiersz.id);
   return error ? { ok: false, blad: error.message } : { ok: true };
 }
 
 // „Wyczyść cały profil”: usuwamy wiersz — agent zapomina wszystko o użytkowniku.
+// RLS ogranicza usuwanie do wiersza zalogowanej osoby.
 export async function wyczyscProfil(): Promise<Wynik> {
-  const { error } = await supabase().from("user_profiles").delete().gt("id", 0);
+  const { error } = await (await supabaseUzytkownika()).from("user_profiles").delete().gt("id", 0);
   return error ? { ok: false, blad: error.message } : { ok: true };
 }
