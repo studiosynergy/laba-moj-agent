@@ -1,15 +1,13 @@
-import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import Link from "next/link";
-import Login from "@/components/Login";
 import ProfilEdytor from "@/components/ProfilEdytor";
 import { wczytajProfil, type Profil } from "@/lib/profil";
-import { SESSION_COOKIE, isValidSession } from "@/lib/session";
+import { zalogowanyUzytkownik } from "@/lib/auth";
 
 // Lekcja 5, W3 (standard): co agent wie o użytkowniku — podgląd, poprawianie i usuwanie.
-// Bez sesji nie czytamy bazy — pokazujemy logowanie.
+// Bez sesji nie czytamy bazy — przejście na /login.
 export default async function ProfilePage() {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!isValidSession(token)) return <Login />;
+  if (!(await zalogowanyUzytkownik())) redirect("/login");
 
   let profil: Profil | null = null;
   let blad: string | undefined;

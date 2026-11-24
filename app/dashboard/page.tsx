@@ -1,10 +1,10 @@
-import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import Dashboard from "@/components/Dashboard";
-import Login from "@/components/Login";
-import { SESSION_COOKIE, isValidSession } from "@/lib/session";
+import { zalogowanyUzytkownik } from "@/lib/auth";
 
-// Lekcja 4, W3: /dashboard tylko po zalogowaniu hasłem — bez sesji pokazujemy logowanie.
+// Lekcja 4, W3: /dashboard tylko po zalogowaniu — bez sesji przejście na /login.
 export default async function DashboardPage() {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  return isValidSession(token) ? <Dashboard /> : <Login />;
+  const uzytkownik = await zalogowanyUzytkownik();
+  if (!uzytkownik) redirect("/login");
+  return <Dashboard email={uzytkownik.email} />;
 }

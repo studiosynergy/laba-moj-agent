@@ -1,7 +1,7 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { generateText } from "ai";
 import { z } from "zod";
-import { SESSION_COOKIE, isValidSession, readCookie } from "@/lib/session";
+import { brakSesji, zalogowanyUzytkownik } from "@/lib/auth";
 
 export const maxDuration = 30;
 
@@ -33,9 +33,7 @@ Pisz zwykłym tekstem, bez nagłówków i list.`;
 
 // Lekcja 4, W3: krótkie podsumowanie od agenta pod kartami. Bez narzędzi — model dostaje tylko dane kart.
 export async function POST(req: Request) {
-  if (!isValidSession(readCookie(req, SESSION_COOKIE))) {
-    return new Response("Brak sesji. Odśwież stronę i wpisz hasło.", { status: 401 });
-  }
+  if (!(await zalogowanyUzytkownik())) return brakSesji();
   const apiKey = process.env.OPENROUTER_API_KEY;
   const model = process.env.OPENROUTER_MODEL;
   if (!apiKey || !model) {

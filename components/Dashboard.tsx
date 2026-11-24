@@ -73,7 +73,7 @@ function opisMiejsca(p: Podpowiedz) {
   return `${gdzie}${ludzie}`;
 }
 
-export default function Dashboard() {
+export default function Dashboard({ email }: { email?: string | null }) {
   const router = useRouter();
   const [miasto, setMiasto] = useState("");
   const [data, setData] = useState(zaTydzien());
@@ -176,7 +176,7 @@ export default function Dashboard() {
 
   async function logout() {
     await fetch("/api/logout", { method: "POST" });
-    router.refresh();
+    window.location.replace("/login");
   }
 
   return (
@@ -192,8 +192,13 @@ export default function Dashboard() {
             ← Czat
           </Link>
           <PrzelacznikTrybu />
+          {email && (
+            <span className="kto-zalogowany" title="Zalogowano jako">
+              {email}
+            </span>
+          )}
           <button type="button" className="link" onClick={logout}>
-            Wyjdź
+            Wyloguj
           </button>
         </div>
       </header>

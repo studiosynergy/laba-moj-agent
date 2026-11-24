@@ -1,13 +1,11 @@
-import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import Link from "next/link";
-import Login from "@/components/Login";
 import UploadForm from "@/components/UploadForm";
-import { SESSION_COOKIE, isValidSession } from "@/lib/session";
+import { zalogowanyUzytkownik } from "@/lib/auth";
 
-// Lekcja 6, W2: baza wiedzy — wklejanie dokumentów. Bez sesji pokazujemy logowanie.
+// Lekcja 6, W2: baza wiedzy — wklejanie dokumentów. Bez sesji przejście na /login.
 export default async function UploadPage() {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!isValidSession(token)) return <Login />;
+  if (!(await zalogowanyUzytkownik())) redirect("/login");
 
   return (
     <main className="chat profil">

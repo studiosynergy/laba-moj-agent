@@ -1,10 +1,9 @@
-import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import type { UIMessage } from "ai";
 import Chat from "@/components/Chat";
-import Login from "@/components/Login";
 import { poprawnyNumer, wczytajRozmowe } from "@/lib/rozmowy";
 import { wczytajProfil } from "@/lib/profil";
-import { SESSION_COOKIE, isValidSession } from "@/lib/session";
+import { zalogowanyUzytkownik } from "@/lib/auth";
 
 // Adres mówi, którą rozmowę pokazać:
 //   /?rozmowa=5  → rozmowa nr 5 (kliknięta w /history),
@@ -15,9 +14,9 @@ export default async function Home({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  // Bez sesji nie czytamy bazy — tylko ekran logowania.
-  if (!isValidSession(token)) return <Login />;
+  // Bez zweryfikowanej sesji nie czytamy bazy — przejście na /login.
+  const uzytkownik = await zalogowanyUzytkownik();
+  if (!uzytkownik) redirect("/login");
 
   const parametry = await searchParams;
   const nowa = typeof parametry.nowa === "string";
@@ -43,6 +42,7 @@ export default async function Home({
   return (
     <Chat
       imie={imie}
+      email={uzytkownik.email}
       // Inny klucz = czat budowany od zera (np. każde „+ Nowa rozmowa” ma własny znacznik w adresie).
       key={rozmowa ? `rozmowa-${rozmowa.id}` : `nowa-${parametry.nowa ?? ""}`}
       poczatkowaRozmowa={rozmowa?.id ?? null}

@@ -1,12 +1,10 @@
 import { szukajMiast } from "@/lib/zrodla";
-import { SESSION_COOKIE, isValidSession, readCookie } from "@/lib/session";
+import { brakSesji, zalogowanyUzytkownik } from "@/lib/auth";
 
 // Lekcja 4, W3: podpowiedzi miast do listy wyboru na dashboardzie.
 // Granice: tylko po zalogowaniu, fraza 2–80 znaków, najwyżej 6 wyników, tylko potrzebne pola.
 export async function GET(req: Request) {
-  if (!isValidSession(readCookie(req, SESSION_COOKIE))) {
-    return new Response("Brak sesji.", { status: 401 });
-  }
+  if (!(await zalogowanyUzytkownik())) return brakSesji();
   const fraza = (new URL(req.url).searchParams.get("q") ?? "").trim();
   if (fraza.length < 2 || fraza.length > 80) return Response.json({ ok: true, miasta: [] });
   try {

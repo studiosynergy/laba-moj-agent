@@ -169,9 +169,10 @@ type ChatProps = {
   bladBazy?: string;
   // Lekcja 5, W3: imię z profilu — do powitania w nowej rozmowie.
   imie?: string | null;
+  email?: string | null;
 };
 
-export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy, imie }: ChatProps) {
+export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy, imie, email }: ChatProps) {
   const router = useRouter();
   const [tryb, setTryb] = useState<"czat" | "analiza">("czat");
   const [text, setText] = useState("");
@@ -294,7 +295,8 @@ export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy
 
   async function logout() {
     await fetch("/api/logout", { method: "POST" });
-    router.refresh();
+    // Pełne przejście czyści z pamięci strony rozmowę i dane poprzedniej osoby.
+    window.location.replace("/login");
   }
 
   return (
@@ -322,8 +324,13 @@ export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy
             Podróż →
           </Link>
           <PrzelacznikTrybu />
+          {email && (
+            <span className="kto-zalogowany" title="Zalogowano jako">
+              {email}
+            </span>
+          )}
           <button type="button" className="link" onClick={logout}>
-            Wyjdź
+            Wyloguj
           </button>
         </div>
       </header>

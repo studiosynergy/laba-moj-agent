@@ -621,3 +621,16 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .upload-form button { align-self: flex-start; }
 .upload-form .podtytul { margin: -6px 0 0; font-size: 12px; }
 .upload-form .zalacznik { margin: 0; }
+
+/* Lekcja 7, W1: e-mail zalogowanej osoby w nagłówku, zakładki na stronie logowania */
+.kto-zalogowany {
+  font-size: 13px;
+  color: var(--tekst-2);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.login .tryby { margin: 4px 0 8px; }
+.login .composer input[type="email"],
+.login .composer input[type="password"] { flex-basis: 100%; }

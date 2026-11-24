@@ -139,7 +139,12 @@ export const notatki = tool({
 });
 
 // 8. diagnostyka — tylko tak/nie dla zmiennych środowiskowych, nigdy ich wartości.
-const WYMAGANE_ZMIENNE = ["OPENROUTER_API_KEY", "OPENROUTER_MODEL", "CHAT_PASSWORD", "SESSION_SECRET"] as const;
+const WYMAGANE_ZMIENNE = [
+  "OPENROUTER_API_KEY",
+  "OPENROUTER_MODEL",
+  "NEXT_PUBLIC_SUPABASE_URL",
+  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+] as const;
 
 export function narzedzieDiagnostyki(opcje: { model: string; narzedzia: () => string[]; limitKrokow: number }) {
   return tool({

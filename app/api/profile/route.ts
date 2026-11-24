@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SESSION_COOKIE, isValidSession, readCookie } from "@/lib/session";
+import { brakSesji, zalogowanyUzytkownik } from "@/lib/auth";
 import { ustawFakt, usunFakt, wyczyscProfil, zmienImie } from "@/lib/profil";
 
 // Lekcja 5, W3 (standard): zmiany profilu ze strony /profile.
@@ -13,9 +13,7 @@ const zadanie = z.discriminatedUnion("akcja", [
 
 export async function POST(req: Request) {
   // Najpierw sesja: bez niej nie dotykamy bazy.
-  if (!isValidSession(readCookie(req, SESSION_COOKIE))) {
-    return Response.json({ ok: false, blad: "Brak sesji. Odśwież stronę i wpisz hasło." }, { status: 401 });
-  }
+  if (!(await zalogowanyUzytkownik())) return brakSesji(true);
   const dane = zadanie.safeParse(await req.json().catch(() => null));
   if (!dane.success) return Response.json({ ok: false, blad: "Niepoprawne dane." }, { status: 400 });
 

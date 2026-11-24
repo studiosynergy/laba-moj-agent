@@ -7,7 +7,7 @@ import {
   toUIMessageStream,
   type UIMessage,
 } from "ai";
-import { SESSION_COOKIE, isValidSession, readCookie } from "@/lib/session";
+import { brakSesji, zalogowanyUzytkownik } from "@/lib/auth";
 import { STUDIO_NOVA_INSTRUCTIONS } from "@/lib/studio-nova";
 import { searchKnowledgeNarzedzie } from "@/lib/wiedza";
 import {
@@ -45,9 +45,7 @@ export const maxDuration = 75;
 // - mode "analyze": wynik strukturalny (analiza JSON z lekcji 2).
 export async function POST(req: Request) {
   // Najpierw sesja: bez niej nie dotykamy modelu.
-  if (!isValidSession(readCookie(req, SESSION_COOKIE))) {
-    return new Response("Brak sesji. Odśwież stronę i wpisz hasło.", { status: 401 });
-  }
+  if (!(await zalogowanyUzytkownik())) return brakSesji();
 
   const apiKey = process.env.OPENROUTER_API_KEY;
   const model = process.env.OPENROUTER_MODEL;

@@ -1,8 +1,12 @@
-import { NextResponse } from "next/server";
-import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
+import { supabaseUzytkownika } from "@/lib/auth";
 
+// Lekcja 7, W1: wylogowanie kończy sesję w Supabase i kasuje ciasteczka sesji.
 export async function POST() {
-  const res = NextResponse.json({ ok: true });
-  res.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions(), maxAge: 0 });
-  return res;
+  try {
+    const supabase = await supabaseUzytkownika();
+    await supabase.auth.signOut();
+  } catch (error) {
+    console.error("Błąd wylogowania:", error);
+  }
+  return Response.json({ ok: true });
 }

@@ -1,4 +1,4 @@
-import { SESSION_COOKIE, isValidSession, readCookie } from "@/lib/session";
+import { brakSesji, zalogowanyUzytkownik } from "@/lib/auth";
 import { DOZWOLONE_TYPY, MAX_OPIS_OBRAZU, MAX_ROZMIAR_B, generujObraz, rozmiarDataUrl } from "@/lib/obrazy";
 
 export const maxDuration = 60;
@@ -6,9 +6,7 @@ export const maxDuration = 60;
 // Generowanie obrazu: przyjmuje opis, zwraca obraz i nazwę modelu, który go zrobił.
 export async function POST(req: Request) {
   // Najpierw sesja: bez niej nie dotykamy modelu.
-  if (!isValidSession(readCookie(req, SESSION_COOKIE))) {
-    return Response.json({ error: "Brak sesji. Odśwież stronę i wpisz hasło." }, { status: 401 });
-  }
+  if (!(await zalogowanyUzytkownik())) return brakSesji(true);
 
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
