@@ -681,3 +681,9 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .misja-wynik h2 { font-size: 16px; margin: 12px 0 4px; }
 .misja-wynik ul, .misja-wynik ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .misja-form .pole { flex: none; }
+.misja-tabela-ramka { overflow-x: auto; }
+.misja-tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
+.misja-tabela th, .misja-tabela td { border: 1px solid var(--ramka); padding: 8px 10px; text-align: left; vertical-align: top; }
+.misja-tabela thead th { background: var(--szkic-tlo); }
+.misja-tabela tbody th { font-weight: 600; white-space: nowrap; }
+.misja-tabela .brak-danych { color: var(--tekst-2); font-style: italic; }

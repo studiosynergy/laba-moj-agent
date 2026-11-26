@@ -2,7 +2,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { APICallError, generateText, isStepCount, NoObjectGeneratedError, NoOutputGeneratedError, Output } from "ai";
 import { KOMUNIKATY, kodBleduDostawcy, kodPowoduZakonczenia, type KodBledu } from "@/lib/analiza";
 import { LIMIT_KROKOW } from "@/lib/hamulce";
-import type { DefinicjaMisji, Sekcja } from "@/lib/misje";
+import { BladWyniku, type DefinicjaMisji, type Sekcja } from "@/lib/misje";
 
 // Lekcja 8, W2: wykonanie misji. Dwa kroki, żeby źródła były prawdziwe:
 // 1) agent szuka w internecie (web_search, limit kroków jak w czacie) i robi notatki,
@@ -10,12 +10,12 @@ import type { DefinicjaMisji, Sekcja } from "@/lib/misje";
 // Listę źródeł układa serwer z tego, co naprawdę wróciło z wyszukiwania — model nie wpisuje adresów.
 
 const LIMIT_CZASU_MS = 55_000; // cała misja; maxDuration endpointu jest dłuższy
-const MAX_ZRODEL = 10;
+const MAX_ZRODEL = 15;
 
 export type Zrodlo = { tytul: string; url: string };
 export type WynikMisji =
   | { ok: true; sekcje: Sekcja[]; zrodla: Zrodlo[]; brakWynikow?: boolean }
-  | { ok: false; kod: KodBledu; komunikat: string };
+  | { ok: false; kod: KodBledu | "dopasowanie"; komunikat: string };
 
 function blad(kod: KodBledu): WynikMisji {
   return { ok: false, kod, komunikat: KOMUNIKATY[kod] };
@@ -55,16 +55,22 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
     let zrodla: Zrodlo[] = [];
 
     if (m.narzedzia === "internet") {
-      const szukanie = await generateText({
-        model,
-        instructions: m.instrukcjaWyszukiwania,
-        prompt: `<dane_z_formularza>\n${wejscie}\n</dane_z_formularza>`,
-        tools: { web_search: openrouter.tools.webSearch({ maxResults: 5, engine: "native" }) },
-        stopWhen: isStepCount(LIMIT_KROKOW),
-        maxOutputTokens: 2000,
-        abortSignal: sygnal,
-      });
-      zrodla = prawdziweZrodla([...szukanie.sources, ...szukanie.steps.flatMap((s) => s.sources)]);
+      // Jedno wyszukiwanie albo kilka równoległych (np. osobno dla każdej firmy) — każde z tym samym limitem kroków co czat.
+      const zapytania = m.osobneWyszukiwania?.(dane) ?? [wejscie];
+      const wyniki = await Promise.all(
+        zapytania.map((z) =>
+          generateText({
+            model,
+            instructions: m.instrukcjaWyszukiwania,
+            prompt: `<dane_z_formularza>\n${z}\n</dane_z_formularza>`,
+            tools: { web_search: openrouter.tools.webSearch({ maxResults: 5, engine: "native" }) },
+            stopWhen: isStepCount(LIMIT_KROKOW),
+            maxOutputTokens: 2000,
+            abortSignal: sygnal,
+          }),
+        ),
+      );
+      zrodla = prawdziweZrodla(wyniki.flatMap((w) => [...w.sources, ...w.steps.flatMap((s) => s.sources)]));
       // Bez stron z wyszukiwania nie piszemy raportu „z pamięci” — mówimy to wprost.
       if (zrodla.length === 0) {
         return {
@@ -80,7 +86,8 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
           ],
         };
       }
-      notatki = `${szukanie.text}\n\nStrony, które zwróciło wyszukiwanie:\n${zrodla.map((z, i) => `[${i + 1}] ${z.tytul} — ${z.url}`).join("\n")}`;
+      const tekstNotatek = wyniki.map((w, i) => (zapytania.length > 1 ? `### ${zapytania[i].split("\n")[0]}\n${w.text}` : w.text)).join("\n\n");
+      notatki = `${tekstNotatek}\n\nStrony, które zwróciło wyszukiwanie:\n${zrodla.map((z, i) => `[${i + 1}] ${z.tytul} — ${z.url}`).join("\n")}`;
     }
 
     const pisanie = await generateText({
@@ -96,8 +103,9 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
     const sprawdzony = m.schemat.safeParse(pisanie.output);
     if (!sprawdzony.success) return blad("format");
 
-    return { ok: true, sekcje: m.naSekcje(sprawdzony.data), zrodla };
+    return { ok: true, sekcje: m.naSekcje(sprawdzony.data, dane), zrodla };
   } catch (error) {
+    if (error instanceof BladWyniku) return { ok: false, kod: "dopasowanie", komunikat: error.message };
     if (NoObjectGeneratedError.isInstance(error)) {
       const kod = kodPowoduZakonczenia(error.finishReason);
       return blad(kod ?? (error.text?.trim() ? "format" : "odmowa"));

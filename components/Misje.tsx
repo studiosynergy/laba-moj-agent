@@ -109,6 +109,32 @@ export default function Misje({ misje }: { misje: OpisPubliczny[] }) {
               <section key={s.tytul}>
                 <h2>{s.tytul}</h2>
                 {s.tekst && <p>{s.tekst}</p>}
+                {s.tabela && (
+                  <div className="misja-tabela-ramka">
+                    <table className="misja-tabela">
+                      <thead>
+                        <tr>
+                          <th>Kryterium</th>
+                          {s.tabela.kolumny.map((k) => (
+                            <th key={k}>{k}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {s.tabela.wiersze.map((w) => (
+                          <tr key={w.naglowek}>
+                            <th>{w.naglowek}</th>
+                            {w.komorki.map((c, i) => (
+                              <td key={i} className={c === "brak danych" ? "brak-danych" : undefined}>
+                                {c}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
                 {s.punkty && (
                   <ul>
                     {s.punkty.map((p, i) => (

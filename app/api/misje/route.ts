@@ -21,6 +21,9 @@ export async function POST(req: Request) {
     return Response.json({ ok: false, komunikat: `Uzupełnij wszystkie pola (${limity}).` }, { status: 400 });
   }
 
+  const problem = misja.sprawdzDane?.(zapytanie.data.dane);
+  if (problem) return Response.json({ ok: false, komunikat: problem }, { status: 400 });
+
   const wynik = await wykonajMisje(misja, zapytanie.data.dane);
   return Response.json(wynik, { status: wynik.ok ? 200 : 502 });
 }
