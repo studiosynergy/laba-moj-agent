@@ -36,7 +36,7 @@ export type RezultatAnalizy =
   | { ok: true; wynik: WynikAnalizy }
   | { ok: false; kod: KodBledu; komunikat: string };
 
-const KOMUNIKATY: Record<KodBledu, string> = {
+export const KOMUNIKATY: Record<KodBledu, string> = {
   odmowa: "Model odmówił odpowiedzi albo zwrócił pusty wynik. Tę wiadomość musi obsłużyć pracownik.",
   przerwana: "Odpowiedź modelu została przerwana przed końcem. Spróbuj ponownie.",
   format: "Model zwrócił wynik niezgodny ze schematem, więc aplikacja go odrzuciła. Spróbuj ponownie.",
@@ -49,13 +49,13 @@ function blad(kod: KodBledu): RezultatAnalizy {
   return { ok: false, kod, komunikat: KOMUNIKATY[kod] };
 }
 
-function kodPowoduZakonczenia(powod: string | undefined): KodBledu | null {
+export function kodPowoduZakonczenia(powod: string | undefined): KodBledu | null {
   if (powod === "length" || powod === "interrupted") return "przerwana";
   if (powod === "content-filter") return "odmowa";
   return null;
 }
 
-function kodBleduDostawcy(error: APICallError): KodBledu {
+export function kodBleduDostawcy(error: APICallError): KodBledu {
   const tresc = `${error.message} ${error.responseBody ?? ""}`;
   const brakObslugi = /response_format|json_schema|structured/i.test(tresc);
   return error.statusCode === 400 && brakObslugi ? "brak_obslugi" : "dostawca";

@@ -650,3 +650,16 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .login button.google:hover:not(:disabled) { border-color: var(--tekst); }
 .login button.google:disabled { opacity: 0.6; cursor: not-allowed; }
 .login .lub { margin: 10px 0 2px; text-align: center; font-size: 13px; color: var(--tekst-2); }
+
+/* Lekcja 8, W1: triage maili — pole na maile i karty wyników */
+.triage-form { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin: 8px 0 16px; }
+.triage-form textarea {
+  width: 100%; min-height: 220px; padding: 12px 14px; font: inherit; color: var(--tekst);
+  background: var(--karta); border: 1px solid var(--ramka); border-radius: 12px; box-shadow: var(--cien); resize: vertical;
+}
+.triage-wyniki { display: flex; flex-direction: column; gap: 12px; padding-bottom: 32px; }
+.triage-karta { min-height: 0; }
+.triage-karta.priorytet-wysoki { border-left: 4px solid var(--blad); }
+.triage-temat { margin: 0; font-weight: 600; }
+.triage-szkic { margin: 4px 0; white-space: pre-wrap; padding: 10px 14px; background: var(--szkic-tlo); border-radius: 10px; }
+.triage-karta button { align-self: flex-start; }
