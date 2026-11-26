@@ -22,7 +22,7 @@ function blad(kod: KodBledu): WynikMisji {
 }
 
 function daneJakoTekst(m: DefinicjaMisji, dane: Record<string, string>) {
-  return m.pola.map((p) => `${p.etykieta}: ${dane[p.nazwa]}`).join("\n");
+  return m.pola.map((p) => `${p.etykieta}: ${dane[p.nazwa]?.trim() || "(nie podano)"}`).join("\n");
 }
 
 // Tylko http(s), bez powtórek. Tytuł z wyszukiwarki albo nazwa domeny.

@@ -10,6 +10,8 @@ export type PoleMisji = {
   max: number;
   podpowiedz?: string;
   wielolinijkowe?: boolean;
+  /** Pole można zostawić puste. */
+  opcjonalne?: boolean;
 };
 
 export type Tabela = { kolumny: string[]; wiersze: { naglowek: string; komorki: string[] }[] };
@@ -127,11 +129,23 @@ const porownanie: DefinicjaMisji<typeof porownanieSchemat> = {
     { nazwa: "firma2", etykieta: "Firma lub produkt 2", max: 100, podpowiedz: "np. Claude Team" },
     { nazwa: "firma3", etykieta: "Firma lub produkt 3", max: 100, podpowiedz: "np. Gemini dla Google Workspace" },
     { nazwa: "kryteria", etykieta: "Kryteria (po przecinku, 2–5)", max: 300, podpowiedz: "np. cena za osobę, język polski, dane w UE" },
+    // W2 dla szybkich: kontekst wyboru — rekomendacja ma się na niego powołać.
+    {
+      nazwa: "dlaKogo",
+      etykieta: "Dla kogo wybieramy (opcjonalnie)",
+      max: 200,
+      podpowiedz: "np. dla trzyosobowego biura z małym budżetem",
+      opcjonalne: true,
+    },
   ],
   narzedzia: "internet",
   // Każda firma szukana osobno i równolegle — jedno wspólne wyszukiwanie zwykle kończyło się na pierwszej firmie.
   osobneWyszukiwania: (d) =>
-    FIRMY.map((f, i) => `Firma ${i + 1}: ${d[f].trim()}\nKryteria: ${kryteriaZPola(d.kryteria).join("; ")}`),
+    FIRMY.map(
+      (f, i) =>
+        `Firma ${i + 1}: ${d[f].trim()}\nKryteria: ${kryteriaZPola(d.kryteria).join("; ")}` +
+        (d.dlaKogo?.trim() ? `\nDla kogo wybieramy (szukaj planu/oferty pasującej do tego): ${d.dlaKogo.trim()}` : ""),
+    ),
   sprawdzDane: (d) => {
     const n = kryteriaZPola(d.kryteria ?? "").length;
     if (n < 2 || n > 5) return `Podaj od 2 do 5 kryteriów oddzielonych przecinkami (teraz: ${n}).`;
@@ -149,7 +163,10 @@ Pola:
   wartosci: dokładnie trzy krótkie teksty (do ~20 słów) — dla firmy 1, 2 i 3, w tej kolejności.
   Gdy notatki nie mają informacji o danej firmie w danym kryterium, wpisz dokładnie „${BRAK}”.
   Nigdy nie zgaduj i nie wpisuj zera ani „0 zł” zamiast braku informacji.
-- rekomendacja: wynika WYŁĄCZNIE z wartości w tabeli.
+- rekomendacja: wynika WYŁĄCZNIE z wartości w tabeli i z pola „Dla kogo wybieramy” (jeśli jest wypełnione).
+  Gdy „Dla kogo wybieramy” jest wypełnione: wybierz firmę najlepszą DLA TEGO odbiorcy (nie ogólnie najlepszą),
+  a w uzasadnieniu powołaj się wprost na ten opis (np. „dla trzyosobowego biura z małym budżetem liczy się…”).
+  Gdy tabela nie pozwala ocenić, czy firma pasuje do tego odbiorcy, napisz to.
   firma = numer 1, 2 albo 3; warunek = dokończenie zdania „najlepszy wybór, jeśli zależy Ci na…”, w miejscowniku (na czym?), np. „najniższej cenie”, „integracji z KSeF”, „danych przechowywanych w UE”;
   uzasadnienie = jedno zdanie, które wskazuje konkretne komórki tabeli. Używaj nazw firm, nie numerów.
   Gdy w tabeli jest dużo „${BRAK}” albo dane nie pozwalają uczciwie wybrać, ustaw firma = null, warunek = "" i w uzasadnieniu napisz, czego brakuje.
@@ -181,9 +198,10 @@ Nie pisz słowa „notatki” — czytelnik ich nie widzi. Nie wpisuj adresów s
       braki * 2 > komorki.length || r.firma === null || !r.warunek.trim()
         ? `Nie ma podstaw do rekomendacji: w tabeli brakuje ${braki} z ${komorki.length} informacji. ${r.uzasadnienie}`
         : `${firmy[r.firma - 1]} — najlepszy wybór, jeśli zależy Ci na ${r.warunek.trim().replace(/[.]$/, "")}. ${r.uzasadnienie}`;
+    const dlaKogo = dane.dlaKogo?.trim();
     return [
       { tytul: "Porównanie", tabela: { kolumny: firmy, wiersze } },
-      { tytul: "Rekomendacja", tekst: rekomendacja },
+      { tytul: "Rekomendacja", tekst: dlaKogo ? `Dla kogo: ${dlaKogo}.\n${rekomendacja}` : rekomendacja },
     ];
   },
 };
@@ -204,6 +222,6 @@ export function opisPubliczny(m: DefinicjaMisji): OpisPubliczny {
 /** Dane z formularza sprawdza serwer: tylko znane pola, wymagane, z limitem znaków. */
 export function schematDanych(m: DefinicjaMisji) {
   const pola: Record<string, z.ZodString> = {};
-  for (const p of m.pola) pola[p.nazwa] = z.string().trim().min(1).max(p.max);
+  for (const p of m.pola) pola[p.nazwa] = p.opcjonalne ? z.string().trim().max(p.max) : z.string().trim().min(1).max(p.max);
   return z.strictObject({ misja: z.literal(m.id), dane: z.strictObject(pola) });
 }

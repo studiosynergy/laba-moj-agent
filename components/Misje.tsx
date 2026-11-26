@@ -4,6 +4,34 @@ import { useState } from "react";
 import type { OpisPubliczny } from "@/lib/misje";
 import type { WynikMisji } from "@/lib/misje-wykonanie";
 
+type Sukces = Extract<WynikMisji, { ok: true }>;
+
+function dataWykonania(iso: string) {
+  return new Date(iso).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "long", timeStyle: "short" });
+}
+
+// W2 dla szybkich: wynik jako zwykły tekst do wklejenia w mail albo notatkę.
+function jakoTekst(nazwa: string, w: Sukces, internet: boolean) {
+  const linie: string[] = [nazwa.toUpperCase(), ""];
+  for (const s of w.sekcje) {
+    linie.push(s.tytul);
+    if (s.tekst) linie.push(s.tekst);
+    if (s.punkty) linie.push(...s.punkty.map((p) => `- ${p}`));
+    if (s.tabela) {
+      linie.push(`Kryterium | ${s.tabela.kolumny.join(" | ")}`);
+      linie.push(...s.tabela.wiersze.map((r) => `${r.naglowek} | ${r.komorki.join(" | ")}`));
+    }
+    linie.push("");
+  }
+  if (internet) {
+    linie.push("Źródła");
+    linie.push(...(w.zrodla.length ? w.zrodla.map((z, i) => `[${i + 1}] ${z.tytul} — ${z.url}`) : ["Wyszukiwanie nie zwróciło żadnych stron."]));
+    linie.push("");
+  }
+  linie.push(`Misja wykonana: ${dataWykonania(w.wykonano)}`);
+  return linie.join("\n");
+}
+
 // Lekcja 8, W2: wybór misji z listy, formularz z jej pól, wynik w sekcjach + prawdziwe źródła.
 export default function Misje({ misje }: { misje: OpisPubliczny[] }) {
   const [wybrana, setWybrana] = useState(misje[0]?.id ?? "");
@@ -13,7 +41,19 @@ export default function Misje({ misje }: { misje: OpisPubliczny[] }) {
   const [czekam, setCzekam] = useState(false);
 
   const misja = misje.find((m) => m.id === wybrana);
-  const kompletne = misja?.pola.every((p) => (dane[p.nazwa] ?? "").trim()) ?? false;
+  const kompletne = misja?.pola.every((p) => p.opcjonalne || (dane[p.nazwa] ?? "").trim()) ?? false;
+  const [skopiowano, setSkopiowano] = useState(false);
+
+  async function kopiuj() {
+    if (!misja || !wynik?.ok) return;
+    try {
+      await navigator.clipboard.writeText(jakoTekst(misja.nazwa, wynik, misja.internet));
+      setSkopiowano(true);
+      setTimeout(() => setSkopiowano(false), 2000);
+    } catch {
+      setBlad("Nie udało się skopiować. Zaznacz wynik ręcznie.");
+    }
+  }
 
   function wybierz(id: string) {
     if (czekam) return;
@@ -162,10 +202,10 @@ export default function Misje({ misje }: { misje: OpisPubliczny[] }) {
                 )}
               </section>
             )}
-            <p className="model">
-              Misja wykonana:{" "}
-              {new Date(wynik.wykonano).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "long", timeStyle: "short" })}
-            </p>
+            <p className="model">Misja wykonana: {dataWykonania(wynik.wykonano)}</p>
+            <button type="button" className="misja-kopiuj" onClick={kopiuj}>
+              {skopiowano ? "Skopiowano ✓" : "Kopiuj jako tekst"}
+            </button>
           </article>
         )}
       </section>

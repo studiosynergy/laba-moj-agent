@@ -687,3 +687,5 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .misja-tabela thead th { background: var(--szkic-tlo); }
 .misja-tabela tbody th { font-weight: 600; white-space: nowrap; }
 .misja-tabela .brak-danych { color: var(--tekst-2); font-style: italic; }
+.misja-wynik p { white-space: pre-wrap; }
+.misja-kopiuj { align-self: flex-start; margin-top: 8px; }
