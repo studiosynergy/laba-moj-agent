@@ -663,3 +663,5 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .triage-temat { margin: 0; font-weight: 600; }
 .triage-szkic { margin: 4px 0; white-space: pre-wrap; padding: 10px 14px; background: var(--szkic-tlo); border-radius: 10px; }
 .triage-karta button { align-self: flex-start; }
+.triage-podsumowanie { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
+.triage-znacznik { background: var(--blad-tlo); color: var(--blad); padding: 0 4px; border-radius: 4px; font-weight: 600; }
