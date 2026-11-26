@@ -689,3 +689,8 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .misja-tabela .brak-danych { color: var(--tekst-2); font-style: italic; }
 .misja-wynik p { white-space: pre-wrap; }
 .misja-kopiuj { align-self: flex-start; margin-top: 8px; }
+.misja-kontrakt { margin: 4px 0 8px; padding: 10px 14px; background: var(--karta); border: 1px solid var(--ramka); border-radius: 12px; font-size: 14px; }
+.misja-kontrakt summary { cursor: pointer; font-weight: 600; }
+.misja-kontrakt dl { margin: 8px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; }
+.misja-kontrakt dt { font-weight: 600; color: var(--tekst-2); }
+.misja-kontrakt dd { margin: 0; }

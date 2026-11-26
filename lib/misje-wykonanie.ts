@@ -2,7 +2,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { APICallError, generateText, isStepCount, NoObjectGeneratedError, NoOutputGeneratedError, Output } from "ai";
 import { KOMUNIKATY, kodBleduDostawcy, kodPowoduZakonczenia, type KodBledu } from "@/lib/analiza";
 import { LIMIT_KROKOW } from "@/lib/hamulce";
-import { BladWyniku, type DefinicjaMisji, type Sekcja } from "@/lib/misje";
+import { BladWyniku, BrakDanychWejscia, type DefinicjaMisji, type Sekcja } from "@/lib/misje";
 import { szukajWiedzy } from "@/lib/wiedza";
 
 // Lekcja 8, W2: wykonanie misji. Dwa kroki, żeby źródła były prawdziwe:
@@ -16,7 +16,7 @@ const MAX_ZRODEL = 15;
 export type Zrodlo = { tytul: string; url: string };
 export type WynikMisji =
   | { ok: true; sekcje: Sekcja[]; zrodla: Zrodlo[]; wykonano: string; brakWynikow?: boolean }
-  | { ok: false; kod: KodBledu | "dopasowanie"; komunikat: string };
+  | { ok: false; kod: KodBledu | "dopasowanie" | "za_malo_danych"; komunikat: string };
 
 function blad(kod: KodBledu): WynikMisji {
   return { ok: false, kod, komunikat: KOMUNIKATY[kod] };
@@ -123,6 +123,7 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
 
     return { ok: true, sekcje: m.naSekcje(sprawdzony.data, dane, { liczbaZrodel: zrodla.length, wiedza }), zrodla, wykonano: new Date().toISOString() };
   } catch (error) {
+    if (error instanceof BrakDanychWejscia) return { ok: false, kod: "za_malo_danych", komunikat: error.message };
     if (error instanceof BladWyniku) return { ok: false, kod: "dopasowanie", komunikat: error.message };
     if (NoObjectGeneratedError.isInstance(error)) {
       const kod = kodPowoduZakonczenia(error.finishReason);

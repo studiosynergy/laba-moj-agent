@@ -109,6 +109,22 @@ export default function Misje({ misje }: { misje: OpisPubliczny[] }) {
         ))}
       </nav>
 
+      {misja?.kontrakt && (
+        <details className="misja-kontrakt">
+          <summary>Kontrakt misji „{misja.nazwa}” — rozwiń</summary>
+          <dl>
+            <dt>Cel</dt>
+            <dd>{misja.kontrakt.cel}</dd>
+            <dt>Narzędzia</dt>
+            <dd>{misja.kontrakt.narzedzia}</dd>
+            <dt>Wynik</dt>
+            <dd>{misja.kontrakt.wynik}</dd>
+            <dt>Sprawdź przed użyciem</dt>
+            <dd>{misja.kontrakt.kontrola}</dd>
+          </dl>
+        </details>
+      )}
+
       {misja && (
         <form className="triage-form misja-form" onSubmit={uruchom}>
           {misja.pola.map((p) => (

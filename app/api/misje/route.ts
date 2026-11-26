@@ -25,5 +25,7 @@ export async function POST(req: Request) {
   if (problem) return Response.json({ ok: false, komunikat: problem }, { status: 400 });
 
   const wynik = await wykonajMisje(misja, zapytanie.data.dane);
-  return Response.json(wynik, { status: wynik.ok ? 200 : 502 });
+  // Za mało danych to nie awaria — 422 (dane do poprawy), a nie 502 (błąd dostawcy).
+  const status = wynik.ok ? 200 : wynik.kod === "za_malo_danych" ? 422 : 502;
+  return Response.json(wynik, { status });
 }
