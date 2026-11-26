@@ -14,7 +14,7 @@ const MAX_ZRODEL = 15;
 
 export type Zrodlo = { tytul: string; url: string };
 export type WynikMisji =
-  | { ok: true; sekcje: Sekcja[]; zrodla: Zrodlo[]; brakWynikow?: boolean }
+  | { ok: true; sekcje: Sekcja[]; zrodla: Zrodlo[]; wykonano: string; brakWynikow?: boolean }
   | { ok: false; kod: KodBledu | "dopasowanie"; komunikat: string };
 
 function blad(kod: KodBledu): WynikMisji {
@@ -76,6 +76,7 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
         return {
           ok: true,
           brakWynikow: true,
+          wykonano: new Date().toISOString(),
           zrodla: [],
           sekcje: [
             {
@@ -103,7 +104,7 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
     const sprawdzony = m.schemat.safeParse(pisanie.output);
     if (!sprawdzony.success) return blad("format");
 
-    return { ok: true, sekcje: m.naSekcje(sprawdzony.data, dane), zrodla };
+    return { ok: true, sekcje: m.naSekcje(sprawdzony.data, dane, zrodla.length), zrodla, wykonano: new Date().toISOString() };
   } catch (error) {
     if (error instanceof BladWyniku) return { ok: false, kod: "dopasowanie", komunikat: error.message };
     if (NoObjectGeneratedError.isInstance(error)) {

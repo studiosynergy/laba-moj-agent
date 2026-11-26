@@ -162,6 +162,10 @@ export default function Misje({ misje }: { misje: OpisPubliczny[] }) {
                 )}
               </section>
             )}
+            <p className="model">
+              Misja wykonana:{" "}
+              {new Date(wynik.wykonano).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "long", timeStyle: "short" })}
+            </p>
           </article>
         )}
       </section>
