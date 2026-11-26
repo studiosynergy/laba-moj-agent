@@ -665,3 +665,18 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .triage-karta button { align-self: flex-start; }
 .triage-podsumowanie { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
 .triage-znacznik { background: var(--blad-tlo); color: var(--blad); padding: 0 4px; border-radius: 4px; font-weight: 600; }
+
+/* Lekcja 8, W2: misje — lista do wyboru, formularz i wynik w sekcjach */
+.misje-lista { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.misja-wybor { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; max-width: 320px; padding: 10px 14px; border-radius: 12px; }
+.misja-wybor span { font-size: 13px; font-weight: 400; opacity: 0.85; }
+.misja-wybor.aktywna { outline: 2px solid var(--szalwia-d); }
+.misja-form { align-items: stretch; }
+.misja-form .pole input, .misja-form .pole textarea {
+  width: 100%; padding: 12px 14px; font: inherit; color: var(--tekst);
+  background: var(--karta); border: 1px solid var(--ramka); border-radius: 12px;
+}
+.misja-form button { align-self: flex-end; }
+.misja-wynik { min-height: 0; gap: 4px; }
+.misja-wynik h2 { font-size: 16px; margin: 12px 0 4px; }
+.misja-wynik ul, .misja-wynik ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }

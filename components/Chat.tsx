@@ -326,6 +326,9 @@ export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy
           <Link href="/email-triage" className="link">
             Triage
           </Link>
+          <Link href="/misje" className="link">
+            Misje
+          </Link>
           <Link href="/dashboard" className="link">
             Podróż →
           </Link>

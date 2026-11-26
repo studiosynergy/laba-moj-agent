@@ -1,0 +1,144 @@
+"use client";
+
+import { useState } from "react";
+import type { OpisPubliczny } from "@/lib/misje";
+import type { WynikMisji } from "@/lib/misje-wykonanie";
+
+// Lekcja 8, W2: wybór misji z listy, formularz z jej pól, wynik w sekcjach + prawdziwe źródła.
+export default function Misje({ misje }: { misje: OpisPubliczny[] }) {
+  const [wybrana, setWybrana] = useState(misje[0]?.id ?? "");
+  const [dane, setDane] = useState<Record<string, string>>({});
+  const [wynik, setWynik] = useState<WynikMisji | null>(null);
+  const [blad, setBlad] = useState<string | null>(null);
+  const [czekam, setCzekam] = useState(false);
+
+  const misja = misje.find((m) => m.id === wybrana);
+  const kompletne = misja?.pola.every((p) => (dane[p.nazwa] ?? "").trim()) ?? false;
+
+  function wybierz(id: string) {
+    if (czekam) return;
+    setWybrana(id);
+    setDane({});
+    setWynik(null);
+    setBlad(null);
+  }
+
+  async function uruchom(e: React.FormEvent) {
+    e.preventDefault();
+    if (!misja || !kompletne || czekam) return;
+    setCzekam(true);
+    setBlad(null);
+    setWynik(null);
+    try {
+      const odp = await fetch("/api/misje", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          misja: misja.id,
+          dane: Object.fromEntries(misja.pola.map((p) => [p.nazwa, dane[p.nazwa] ?? ""])),
+        }),
+      });
+      if (odp.status === 401) {
+        setBlad("Sesja wygasła. Zaloguj się ponownie.");
+        return;
+      }
+      const json = await odp.json().catch(() => null);
+      if (json?.ok) setWynik(json);
+      else setBlad(json?.komunikat ?? "Misja się nie udała. Spróbuj ponownie.");
+    } catch {
+      setBlad("Brak połączenia z serwerem albo misja trwała za długo. Spróbuj ponownie.");
+    } finally {
+      setCzekam(false);
+    }
+  }
+
+  return (
+    <>
+      <nav className="misje-lista" aria-label="Lista misji">
+        {misje.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            className={`misja-wybor ${m.id === wybrana ? "aktywna" : ""}`}
+            onClick={() => wybierz(m.id)}
+            disabled={czekam}
+          >
+            <strong>{m.nazwa}</strong>
+            <span>{m.opis}</span>
+          </button>
+        ))}
+      </nav>
+
+      {misja && (
+        <form className="triage-form misja-form" onSubmit={uruchom}>
+          {misja.pola.map((p) => (
+            <label key={p.nazwa} className="pole">
+              {p.etykieta} (do {p.max} znaków)
+              {p.wielolinijkowe ? (
+                <textarea
+                  value={dane[p.nazwa] ?? ""}
+                  onChange={(e) => setDane({ ...dane, [p.nazwa]: e.target.value })}
+                  maxLength={p.max}
+                  placeholder={p.podpowiedz}
+                  rows={8}
+                />
+              ) : (
+                <input
+                  value={dane[p.nazwa] ?? ""}
+                  onChange={(e) => setDane({ ...dane, [p.nazwa]: e.target.value })}
+                  maxLength={p.max}
+                  placeholder={p.podpowiedz}
+                />
+              )}
+            </label>
+          ))}
+          <button type="submit" disabled={czekam || !kompletne}>
+            {czekam ? "Agent pracuje…" : "Uruchom misję"}
+          </button>
+        </form>
+      )}
+
+      <section className="triage-wyniki" aria-label="Wynik misji">
+        {czekam && (
+          <p className="waiting">Agent pracuje… {misja?.internet ? "Szuka w internecie i pisze — to może potrwać do minuty." : ""}</p>
+        )}
+        {blad && <p className="error">{blad}</p>}
+        {wynik?.ok && (
+          <article className="karta misja-wynik">
+            {wynik.sekcje.map((s) => (
+              <section key={s.tytul}>
+                <h2>{s.tytul}</h2>
+                {s.tekst && <p>{s.tekst}</p>}
+                {s.punkty && (
+                  <ul>
+                    {s.punkty.map((p, i) => (
+                      <li key={i}>{p}</li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ))}
+            {misja?.internet && (
+              <section>
+                <h2>Źródła</h2>
+                {wynik.zrodla.length > 0 ? (
+                  <ol>
+                    {wynik.zrodla.map((z) => (
+                      <li key={z.url}>
+                        <a href={z.url} target="_blank" rel="noopener noreferrer">
+                          {z.tytul}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p>Wyszukiwanie nie zwróciło żadnych stron.</p>
+                )}
+              </section>
+            )}
+          </article>
+        )}
+      </section>
+    </>
+  );
+}

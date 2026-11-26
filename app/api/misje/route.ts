@@ -1,0 +1,26 @@
+import { brakSesji, zalogowanyUzytkownik } from "@/lib/auth";
+import { schematDanych, znajdzMisje } from "@/lib/misje";
+import { wykonajMisje } from "@/lib/misje-wykonanie";
+
+// Misja trwa do 55 s (lib/misje-wykonanie.ts); Vercel czeka dłużej, żeby oddać czytelny błąd zamiast ucięcia.
+export const maxDuration = 75;
+
+// Lekcja 8, W2: jeden endpoint dla wszystkich misji z katalogu lib/misje.ts.
+// Niczego nie zapisuje w bazie i niczego nie wysyła — zwraca wynik do przeczytania.
+export async function POST(req: Request) {
+  // Najpierw sesja: bez niej nie dotykamy modelu.
+  if (!(await zalogowanyUzytkownik())) return brakSesji(true);
+
+  const body = await req.json().catch(() => null);
+  const misja = znajdzMisje(typeof body?.misja === "string" ? body.misja : "");
+  if (!misja) return Response.json({ ok: false, komunikat: "Nie ma takiej misji." }, { status: 400 });
+
+  const zapytanie = schematDanych(misja).safeParse(body);
+  if (!zapytanie.success) {
+    const limity = misja.pola.map((p) => `${p.etykieta}: do ${p.max} znaków`).join(", ");
+    return Response.json({ ok: false, komunikat: `Uzupełnij wszystkie pola (${limity}).` }, { status: 400 });
+  }
+
+  const wynik = await wykonajMisje(misja, zapytanie.data.dane);
+  return Response.json(wynik, { status: wynik.ok ? 200 : 502 });
+}
