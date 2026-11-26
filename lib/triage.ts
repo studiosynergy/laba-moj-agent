@@ -9,6 +9,7 @@ import {
 import { z } from "zod";
 import { KOMUNIKATY, kodBleduDostawcy, kodPowoduZakonczenia, type KodBledu } from "./analiza.ts";
 import { szukajWiedzy } from "@/lib/wiedza";
+import { kwoty } from "@/lib/kwoty";
 
 // Lekcja 8, W1: misja „triage” — kilka maili na wejściu, karta z ustalonymi polami na wyjściu.
 // Wzór jak „Analiza JSON”: każdy mail to osobne wywołanie modelu, a serwer sprawdza wynik schematem.
@@ -103,12 +104,6 @@ function zPodpisem(szkic: string) {
   return t.endsWith(PODPIS) ? t : `${t}\n\n${PODPIS}`;
 }
 
-// Kwoty w szkicu („240 zł”, „1 200,00 PLN”) zapisane bez spacji, do porównania z bazą i mailem.
-function kwoty(tekst: string): string[] {
-  return [...tekst.matchAll(/(\d{1,3}(?:[  .]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:zł|pln)/gi)].map(([, k]) =>
-    k.replace(/[  .](?=\d{3})/g, ""),
-  );
-}
 
 // W1 standard: mail + fragmenty bazy wiedzy w jednym poleceniu. Teksty w znacznikach, żeby model nie mylił ich z instrukcją.
 function polecenie(mail: string, fragmenty: { tytul: string; tresc: string }[] | null) {

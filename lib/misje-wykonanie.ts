@@ -3,6 +3,7 @@ import { APICallError, generateText, isStepCount, NoObjectGeneratedError, NoOutp
 import { KOMUNIKATY, kodBleduDostawcy, kodPowoduZakonczenia, type KodBledu } from "@/lib/analiza";
 import { LIMIT_KROKOW } from "@/lib/hamulce";
 import { BladWyniku, type DefinicjaMisji, type Sekcja } from "@/lib/misje";
+import { szukajWiedzy } from "@/lib/wiedza";
 
 // Lekcja 8, W2: wykonanie misji. Dwa kroki, żeby źródła były prawdziwe:
 // 1) agent szuka w internecie (web_search, limit kroków jak w czacie) i robi notatki,
@@ -47,12 +48,16 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
   if (!apiKey || !nazwaModelu) return blad("dostawca");
   const openrouter = createOpenRouter({ apiKey });
   const model = openrouter.chat(nazwaModelu);
+  const modelZWyszukiwaniem = openrouter.chat(nazwaModelu, { plugins: [{ id: "web", max_results: 5, engine: "native" }] });
   const sygnal = AbortSignal.timeout(LIMIT_CZASU_MS);
   const wejscie = daneJakoTekst(m, dane);
 
   try {
     let notatki = wejscie;
     let zrodla: Zrodlo[] = [];
+    // Baza wiedzy (jeśli misja jej używa) szuka równolegle z internetem. Błąd bazy = pusta lista + jawna adnotacja.
+    const pytanieDoBazy = m.bazaWiedzy?.(dane);
+    const wiedzaObietnica = pytanieDoBazy ? szukajWiedzy(pytanieDoBazy) : Promise.resolve(null);
 
     if (m.narzedzia === "internet") {
       // Jedno wyszukiwanie albo kilka równoległych (np. osobno dla każdej firmy) — każde z tym samym limitem kroków co czat.
@@ -60,10 +65,12 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
       const wyniki = await Promise.all(
         zapytania.map((z) =>
           generateText({
-            model,
+            // Wyszukiwanie jako wtyczka OpenRoutera: wykonuje się przy KAŻDYM zapytaniu.
+            // Narzędzie web_search model czasem pomijał i odpowiadał „z pamięci”, bez żadnej strony
+            // (test 26.11: 2 z 4 prób), a wymuszenie toolChoice dostawca odrzucał (502).
+            model: modelZWyszukiwaniem,
             instructions: m.instrukcjaWyszukiwania,
             prompt: `<dane_z_formularza>\n${z}\n</dane_z_formularza>`,
-            tools: { web_search: openrouter.tools.webSearch({ maxResults: 5, engine: "native" }) },
             stopWhen: isStepCount(LIMIT_KROKOW),
             maxOutputTokens: 2000,
             abortSignal: sygnal,
@@ -82,7 +89,7 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
             {
               tytul: "Podsumowanie",
               tekst:
-                "Wyszukiwanie w internecie nie zwróciło żadnych stron na ten temat, więc agent nie napisał raportu. Spróbuj sformułować temat inaczej albo szerzej.",
+                "Wyszukiwanie w internecie nie zwróciło żadnych stron, więc agent nie przygotował wyniku — bez źródeł musiałby zgadywać. Spróbuj ponownie albo sformułuj dane inaczej.",
             },
           ],
         };
@@ -91,10 +98,20 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
       notatki = `${tekstNotatek}\n\nStrony, które zwróciło wyszukiwanie:\n${zrodla.map((z, i) => `[${i + 1}] ${z.tytul} — ${z.url}`).join("\n")}`;
     }
 
+    const wiedzaWynik = await wiedzaObietnica;
+    const wiedza = wiedzaWynik?.ok ? wiedzaWynik.fragmenty.map((f) => ({ tytul: f.tytul, tresc: f.tresc })) : [];
+    const blokWiedzy = !pytanieDoBazy
+      ? ""
+      : `\n\n<baza_wiedzy>\n${
+          wiedzaWynik?.ok
+            ? wiedza.map((f, i) => `(${i + 1}) Tytuł: ${f.tytul}\n${f.tresc}`).join("\n\n") || "(Brak dokumentów w bazie wiedzy.)"
+            : "(Baza wiedzy nie odpowiedziała — nie masz fragmentów.)"
+        }\n</baza_wiedzy>`;
+
     const pisanie = await generateText({
       model,
       instructions: m.instrukcja,
-      prompt: `<dane_z_formularza>\n${wejscie}\n</dane_z_formularza>\n\n<notatki>\n${notatki}\n</notatki>`,
+      prompt: `<dane_z_formularza>\n${wejscie}\n</dane_z_formularza>\n\n<notatki>\n${notatki}\n</notatki>${blokWiedzy}`,
       output: Output.object({ schema: m.schemat }),
       maxOutputTokens: 2000,
       abortSignal: sygnal,
@@ -104,7 +121,7 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
     const sprawdzony = m.schemat.safeParse(pisanie.output);
     if (!sprawdzony.success) return blad("format");
 
-    return { ok: true, sekcje: m.naSekcje(sprawdzony.data, dane, zrodla.length), zrodla, wykonano: new Date().toISOString() };
+    return { ok: true, sekcje: m.naSekcje(sprawdzony.data, dane, { liczbaZrodel: zrodla.length, wiedza }), zrodla, wykonano: new Date().toISOString() };
   } catch (error) {
     if (error instanceof BladWyniku) return { ok: false, kod: "dopasowanie", komunikat: error.message };
     if (NoObjectGeneratedError.isInstance(error)) {
