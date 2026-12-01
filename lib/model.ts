@@ -22,3 +22,9 @@ export function modelEmbeddingow() {
   }
   return createOpenRouter({ apiKey }).textEmbeddingModel(nazwa);
 }
+
+// Lekcja 9: model porannego briefingu. Briefing powstaje codziennie, więc wystarczy tańszy model.
+// Brak OPENROUTER_BRIEFING_MODEL = model czatu (OPENROUTER_MODEL).
+export function nazwaModeluBriefingu() {
+  return process.env.OPENROUTER_BRIEFING_MODEL || process.env.OPENROUTER_MODEL;
+}

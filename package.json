@@ -8,7 +8,8 @@
     "start": "next start",
     "test": "node --test testy/analiza.test.mts",
     "test:auth": "node --test testy/auth.test.mts",
-    "test:konto-b": "node --env-file=.env.local testy/konto-b.mts"
+    "test:konto-b": "node --env-file=.env.local testy/konto-b.mts",
+    "briefing:test": "node --env-file=.env.local testy/briefing.mts"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.161",

@@ -1,8 +1,13 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-// Połączenie z bazą Supabase — TYLKO na serwerze (lekcja 5).
+// Połączenie z bazą Supabase kluczem secret — TYLKO na serwerze (lekcja 5).
 // Klucz secret omija RLS, więc nie może trafić do przeglądarki:
 // żadnego NEXT_PUBLIC_ i żadnego importu tego pliku w komponentach "use client".
+//
+// Od lekcji 7 dane użytkowników (rozmowy, wiadomości, profile, baza wiedzy) idą połączeniem
+// zalogowanej osoby: supabaseUzytkownika() z lib/auth.ts. Tego pliku do nich NIE używamy.
+// Jedyny świadomy wyjątek (lekcja 9): tabela briefings — cron i webhook nie mają zalogowanej
+// osoby, więc briefingi zapisuje i czyta tylko serwer tym połączeniem (zob. AGENTS.md).
 if (typeof window !== "undefined") {
   throw new Error("lib/supabase.ts działa tylko na serwerze.");
 }

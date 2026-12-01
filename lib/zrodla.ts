@@ -312,3 +312,76 @@ export async function czas(miasto?: string, strefa?: string, sygnal?: AbortSigna
     return bladZ(e);
   }
 }
+
+// ─── 6. Prasówka (Google News RSS) — lekcja 9, poranny briefing ───
+// Granice: stały serwer news.google.com, temat tylko jako zakodowany parametr,
+// 10 s, 300 KB, najwyżej 5 wiadomości z ostatnich 7 dni. Bez klucza i bez bibliotek.
+export type Wiadomosc = { tytul: string; serwis: string; data: string; link: string };
+
+function odkoduj(tekst: string) {
+  return tekst
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&amp;/g, "&")
+    .trim();
+}
+
+function pole(item: string, nazwa: string) {
+  const m = item.match(new RegExp(`<${nazwa}(?:\\s[^>]*)?>([\\s\\S]*?)</${nazwa}>`));
+  return m ? odkoduj(m[1]) : "";
+}
+
+export async function wiadomosci(temat: string, ile = 3, sygnal?: AbortSignal) {
+  type T = Wynik<{ temat: string; wiadomosci: Wiadomosc[] }>;
+  const ilosc = Math.min(Math.max(ile, 1), 5);
+  const nazwaZrodla = "Google News (RSS)";
+  const adres =
+    "https://news.google.com/rss/search?q=" +
+    encodeURIComponent(`${temat.trim().slice(0, 100)} when:7d`) +
+    "&hl=pl&gl=PL&ceid=PL:pl";
+  const limit = AbortSignal.timeout(LIMIT_CZASU_MS);
+  try {
+    let res: Response;
+    try {
+      res = await fetch(adres, {
+        headers: { ...NAGLOWKI, Accept: "application/rss+xml, application/xml" },
+        signal: sygnal ? AbortSignal.any([sygnal, limit]) : limit,
+        cache: "no-store",
+      });
+    } catch {
+      throw new BladZrodla(`Źródło nie odpowiada: ${nazwaZrodla} (limit ${LIMIT_CZASU_MS / 1000} s).`);
+    }
+    if (!res.ok) throw new BladZrodla(`${nazwaZrodla} zwróciło błąd (kod ${res.status}).`);
+    const xml = await res.text();
+    if (xml.length > LIMIT_WIELKOSCI) throw new BladZrodla(`${nazwaZrodla} zwróciło za dużą odpowiedź.`);
+
+    const tydzienTemu = Date.now() - 7 * 86_400_000;
+    const lista = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)]
+      .map(([, item]) => {
+        const serwis = pole(item, "source");
+        let tytul = pole(item, "title");
+        // Google dopisuje do tytułu „ - Nazwa serwisu” — serwis trzymamy osobno.
+        if (serwis && tytul.endsWith(` - ${serwis}`)) tytul = tytul.slice(0, -(serwis.length + 3));
+        const czas = Date.parse(pole(item, "pubDate"));
+        return { tytul, serwis, czas, link: pole(item, "link") };
+      })
+      .filter((w) => w.tytul && w.link.startsWith("https://") && !Number.isNaN(w.czas) && w.czas >= tydzienTemu)
+      .sort((a, b) => b.czas - a.czas)
+      .slice(0, ilosc)
+      .map(({ tytul, serwis, czas, link }) => ({
+        tytul: tytul.slice(0, 300),
+        serwis: (serwis || "nieznany serwis").slice(0, 100),
+        data: new Date(czas).toLocaleDateString("pl-PL", { timeZone: "Europe/Warsaw" }),
+        link,
+      }));
+
+    if (lista.length === 0) return { ok: false, blad: `Brak wiadomości z ostatnich 7 dni na temat „${temat}”.` } as T;
+    return { ok: true, temat, wiadomosci: lista, zrodlo: nazwaZrodla, pobrano: teraz() } as T;
+  } catch (e) {
+    return bladZ(e) as T;
+  }
+}
