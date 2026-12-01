@@ -1,9 +1,16 @@
 // Lekcja 9, W1: ręczne wywołanie porannego briefingu — tak, jak zrobi to Vercel Cron.
 // Uruchamiasz w drugim oknie Terminala (serwer `npm run dev` musi działać):
 //   npm run briefing:test
+// W2: to samo na opublikowanej aplikacji (adres z APP_URL w .env.local, CRON_SECRET jak na Vercel):
+//   npm run briefing:prod
 // Sekret CRON_SECRET wczytuje Node z .env.local (--env-file). Skrypt go nie wypisuje.
 
-const BAZA = process.env.BAZA_URL ?? "http://localhost:3000";
+const PROD = process.argv.includes("--prod");
+if (PROD && !process.env.APP_URL) {
+  console.error("Brak APP_URL w .env.local. Dopisz linię APP_URL=https://laba-moj-agent.vercel.app i uruchom ponownie.");
+  process.exit(1);
+}
+const BAZA = (PROD ? process.env.APP_URL! : (process.env.BAZA_URL ?? "http://localhost:3000")).replace(/\/+$/, "");
 const ADRES = `${BAZA}/api/cron/morning`;
 const sekret = process.env.CRON_SECRET;
 
@@ -26,7 +33,9 @@ try {
   console.error(
     czas
       ? "Serwer nie odpowiedział w 90 sekund. Sprawdź okno z npm run dev — tam będzie błąd."
-      : `Serwer nie odpowiada pod ${BAZA}. Uruchom w drugim oknie: npm run dev`,
+      : PROD
+        ? `Aplikacja nie odpowiada pod ${BAZA}. Sprawdź adres APP_URL i czy publikacja na Vercel jest Ready.`
+        : `Serwer nie odpowiada pod ${BAZA}. Uruchom w drugim oknie: npm run dev`,
   );
   process.exit(1);
 }
@@ -38,8 +47,8 @@ if (res.status >= 300 && res.status < 400) {
 }
 
 const dane = (await res.json().catch(() => null)) as
-  | { ok: true; id: number; utworzono: string; tresc: string; braki: string[] }
-  | { ok: false; blad: string }
+  | { ok: true; id: number; status: string; utworzono: string; tresc: string; braki: string[] }
+  | { ok: false; blad: string; id?: number | null }
   | null;
 
 if (!dane) {
@@ -48,8 +57,9 @@ if (!dane) {
 }
 if (!dane.ok) {
   console.error(`Błąd: ${dane.blad}`);
+  if (dane.id) console.error(`Ślad zapisany w bazie: wiersz nr ${dane.id}, status „błąd”.`);
   process.exit(1);
 }
 
-console.log(`Briefing nr ${dane.id}, zapisany ${dane.utworzono}\n`);
+console.log(`Briefing nr ${dane.id}, status „${dane.status}”, zapisany ${dane.utworzono}\n`);
 console.log(dane.tresc);
