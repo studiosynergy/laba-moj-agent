@@ -47,8 +47,8 @@ if (res.status >= 300 && res.status < 400) {
 }
 
 const dane = (await res.json().catch(() => null)) as
-  | { ok: true; id: number; status: string; utworzono: string; tresc: string; braki: string[] }
-  | { ok: false; blad: string; id?: number | null }
+  | { ok: true; podsumowanie: string; id: number; status: string; utworzono: string; tresc: string; braki: string[]; powtorka?: boolean }
+  | { ok: false; podsumowanie?: string; blad: string; id?: number | null }
   | null;
 
 if (!dane) {
@@ -61,5 +61,6 @@ if (!dane.ok) {
   process.exit(1);
 }
 
-console.log(`Briefing nr ${dane.id}, status „${dane.status}”, zapisany ${dane.utworzono}\n`);
+console.log(`${dane.podsumowanie}\n`);
+if (dane.powtorka) process.exit(0); // drugi cron tego samego dnia — treść już jest w bazie
 console.log(dane.tresc);

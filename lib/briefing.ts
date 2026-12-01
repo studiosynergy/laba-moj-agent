@@ -2,7 +2,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { generateText } from "ai";
 import { nazwaModeluBriefingu } from "@/lib/model";
 import { supabase } from "@/lib/supabase";
-import { czasPolski, dzisiaj, pogoda, waluty, wiadomosci } from "@/lib/zrodla";
+import { dzisiaj, pogoda, waluty, wiadomosci } from "@/lib/zrodla";
 
 // Lekcja 9, W1: poranny briefing — jedno zadanie bez rozmowy i bez narzędzi agenta.
 // 1) kod pobiera dane (pogoda, kursy, prasówka) tymi samymi funkcjami co narzędzia agenta,
@@ -23,8 +23,50 @@ const LICZBA_WIADOMOSCI = 3;
 export type Wyzwalacz = "ręcznie" | "cron" | "webhook";
 export type StatusBriefingu = "ok" | "częściowy" | "błąd";
 export type WynikBriefingu =
-  | { ok: true; id: number; status: StatusBriefingu; utworzono: string; tresc: string; braki: string[] }
+  | {
+      ok: true;
+      id: number;
+      status: StatusBriefingu;
+      utworzono: string;
+      tresc: string;
+      braki: string[];
+      /** W2 standard: true = dzisiejszy briefing z crona już był, nowego nie tworzymy. */
+      powtorka?: boolean;
+    }
   | { ok: false; blad: string; status: number; id?: number };
+
+// W2 standard: w bazie created_at jest w UTC (timestamptz). Na ekranie i w treści — czas polski z dopiskiem strefy.
+const STREFA = "Europe/Warsaw";
+export function czasBriefingu(kiedy: Date | string = new Date()) {
+  const d = typeof kiedy === "string" ? new Date(kiedy) : kiedy;
+  return d.toLocaleString("pl-PL", { timeZone: STREFA, dateStyle: "short", timeStyle: "short" }) + ` (czas polski, ${STREFA})`;
+}
+
+/** Północ dzisiejszego dnia w Polsce, wyrażona w UTC — od niej liczymy „dzisiejszy” briefing. */
+function polnocDzisUTC() {
+  const dzis = dzisiaj(STREFA); // RRRR-MM-DD w Polsce
+  const polnocUTC = Date.parse(`${dzis}T00:00:00Z`);
+  // Przesunięcie Polski względem UTC w tej chwili: 1 h zimą, 2 h latem.
+  const godzinaWPolsce = Number(
+    new Intl.DateTimeFormat("en-GB", { timeZone: STREFA, hour: "2-digit", hourCycle: "h23" }).format(polnocUTC),
+  );
+  return new Date(polnocUTC - godzinaWPolsce * 3_600_000).toISOString();
+}
+
+/** Czy dziś (czas polski) jest już udany briefing z crona? Wiersze ze statusem „błąd” się nie liczą —
+ *  drugie wywołanie może wtedy spróbować jeszcze raz. */
+async function dzisiejszyZCrona() {
+  const { data } = await supabase()
+    .from("briefings")
+    .select("id, created_at, status, content")
+    .eq("trigger_type", "cron")
+    .in("status", ["ok", "częściowy"])
+    .gte("created_at", polnocDzisUTC())
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data as { id: number; created_at: string; status: StatusBriefingu; content: string } | null;
+}
 
 const INSTRUKCJE = `Jesteś asystentem, który pisze krótki poranny briefing po polsku, prostym językiem.
 Dostajesz dane: pogodę, kursy walut NBP i tytuły wiadomości z prasy. Przy każdej danej jest jej źródło i data.
@@ -50,7 +92,7 @@ export function brakujaceZmienne() {
 /** Zapis wiersza — tabela briefings nie ma user_id; pisze ją tylko serwer kluczem secret. */
 async function zapisz(wiersz: { content: string; status: StatusBriefingu; trigger_type: Wyzwalacz; sources: unknown }) {
   const { data, error } = await supabase().from("briefings").insert(wiersz).select("id, created_at").single();
-  return error || !data ? null : { id: data.id as number, utworzono: czasPolski(new Date(data.created_at)) };
+  return error || !data ? null : { id: data.id as number, utworzono: czasBriefingu(data.created_at) };
 }
 
 export async function utworzBriefing(wyzwalacz: Wyzwalacz, sygnal?: AbortSignal): Promise<WynikBriefingu> {
@@ -58,6 +100,17 @@ export async function utworzBriefing(wyzwalacz: Wyzwalacz, sygnal?: AbortSignal)
   if (brak.length) {
     return { ok: false, status: 500, blad: `Brak konfiguracji: uzupełnij ${brak.join(", ")} w .env.local (lokalnie) albo na Vercel.` };
   }
+
+  // 0. W2 standard: harmonogram czasem wywołuje endpoint dwa razy. Drugi cron tego samego dnia
+  //    nie pobiera danych i nie płaci za model — odpowiada, że briefing już jest. Ręczne wywołania zawsze tworzą nowy.
+  if (wyzwalacz === "cron") {
+    const juz = await dzisiejszyZCrona();
+    if (juz) {
+      return { ok: true, powtorka: true, id: juz.id, status: juz.status, utworzono: czasBriefingu(juz.created_at), tresc: juz.content, braki: [] };
+    }
+  }
+
+  const naglowek = `Poranny briefing — ${czasBriefingu()}`;
 
   // 1. Dane — wszystkie źródła naraz. Każda funkcja zwraca { ok: false, blad } zamiast wyjątku.
   const dzis = dzisiaj();
@@ -136,7 +189,7 @@ export async function utworzBriefing(wyzwalacz: Wyzwalacz, sygnal?: AbortSignal)
   // 3. Żadne źródło nie odpowiedziało: zapisujemy ślad ze statusem „błąd” i przyczyną. Modelu nie wywołujemy.
   if (!pogodaDzis.ok && kursy.every((k) => !k.ok) && !prasa.ok) {
     const przyczyna = `Briefing nie powstał: żadne źródło nie odpowiedziało. Przyczyny: ${braki.join("; ")}.`;
-    const zapis = await zapisz({ content: przyczyna, status: "błąd", trigger_type: wyzwalacz, sources: { dane, podsumowanie: null, braki } });
+    const zapis = await zapisz({ content: `${naglowek}\n\n${przyczyna}`, status: "błąd", trigger_type: wyzwalacz, sources: { dane, podsumowanie: null, braki } });
     return { ok: false, status: 502, blad: przyczyna, id: zapis?.id };
   }
 
@@ -160,7 +213,7 @@ export async function utworzBriefing(wyzwalacz: Wyzwalacz, sygnal?: AbortSignal)
 
   // 5. Treść: podsumowanie modelu, a pod nim osobno fakty i linki dopisane przez kod.
   const status: StatusBriefingu = braki.length ? "częściowy" : "ok";
-  const czesci = [podsumowanie, "", "Dane (ze źródeł, bez zmian):", ...fakty];
+  const czesci = [naglowek, "", podsumowanie, "", "Dane (ze źródeł, bez zmian):", ...fakty];
   if (prasa.ok) {
     czesci.push("", `Prasówka — ${TEMAT_PRASOWKI} (${prasa.zrodlo}, pobrano ${prasa.pobrano}):`);
     prasa.wiadomosci.forEach((w, i) => czesci.push(`${i + 1}. ${w.tytul} — ${w.serwis}, ${w.data}`, `   ${w.link}`));
