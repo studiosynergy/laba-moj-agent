@@ -90,7 +90,7 @@ export function brakujaceZmienne() {
 }
 
 /** Zapis wiersza — tabela briefings nie ma user_id; pisze ją tylko serwer kluczem secret. */
-async function zapisz(wiersz: { content: string; status: StatusBriefingu; trigger_type: Wyzwalacz; sources: unknown }) {
+export async function zapisz(wiersz: { content: string; status: StatusBriefingu; trigger_type: Wyzwalacz; sources: unknown }) {
   const { data, error } = await supabase().from("briefings").insert(wiersz).select("id, created_at").single();
   return error || !data ? null : { id: data.id as number, utworzono: czasBriefingu(data.created_at) };
 }
