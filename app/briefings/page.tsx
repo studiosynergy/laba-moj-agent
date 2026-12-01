@@ -12,6 +12,16 @@ export const dynamic = "force-dynamic";
 
 type Wpis = { id: number; created_at: string; content: string; status: string; trigger_type: string };
 
+const ETYKIETY_WYZWALACZA: Record<string, string> = { cron: "⏰ cron", ręcznie: "✋ ręcznie", webhook: "🔔 webhook" };
+const KLASY_STATUSU: Record<string, string> = { ok: "status-ok", częściowy: "status-laduje", błąd: "status-brak" };
+
+/** Pierwsza linia treści po nagłówku z godziną — żeby zwinięty wpis mówił, czego dotyczy. */
+function zajawka(tresc: string) {
+  const linie = tresc.split("\n").map((l) => l.trim()).filter(Boolean);
+  const pierwsza = linie.find((l) => !l.startsWith("Poranny briefing —") && !l.startsWith("Reakcja na zdarzenie")) ?? linie[0] ?? "";
+  return pierwsza.length > 160 ? `${pierwsza.slice(0, 160)}…` : pierwsza;
+}
+
 export default async function BriefingsPage() {
   if (!(await zalogowanyUzytkownik())) redirect("/login?next=/briefings");
 
@@ -47,16 +57,27 @@ export default async function BriefingsPage() {
       {blad && <p className="error">{blad}</p>}
       {!blad && wpisy.length === 0 && <p className="empty">Nie ma jeszcze żadnych briefingów.</p>}
 
+      {/* W3 standard: każdy wpis zwinięty — data, etykieta wyzwalacza, status i pierwsza linia treści.
+          Kliknięcie rozwija pełną treść (<details> działa bez JavaScriptu). */}
       <ul className="lista-briefingow">
         {wpisy.map((w) => (
           <li key={w.id}>
-            <div className="naglowek-briefingu">
-              <strong>{czasBriefingu(w.created_at)}</strong>
-              <small>
-                {w.trigger_type} · {w.status} · nr {w.id}
-              </small>
-            </div>
-            <p className="tresc-briefingu">{w.content}</p>
+            <details>
+              <summary>
+                <span className="naglowek-briefingu">
+                  <strong>{czasBriefingu(w.created_at)}</strong>
+                  <span className="etykiety">
+                    <span className={`status wyzwalacz-${ETYKIETY_WYZWALACZA[w.trigger_type] ? w.trigger_type : "inny"}`}>
+                      {ETYKIETY_WYZWALACZA[w.trigger_type] ?? w.trigger_type}
+                    </span>
+                    <span className={`status ${KLASY_STATUSU[w.status] ?? "status-laduje"}`}>{w.status}</span>
+                    <small>nr {w.id}</small>
+                  </span>
+                </span>
+                <span className="zajawka">{zajawka(w.content)}</span>
+              </summary>
+              <p className="tresc-briefingu">{w.content}</p>
+            </details>
           </li>
         ))}
       </ul>

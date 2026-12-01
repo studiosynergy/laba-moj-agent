@@ -703,6 +703,13 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
   border-radius: 12px;
   background: var(--karta);
 }
-.naglowek-briefingu { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.lista-briefingow summary { cursor: pointer; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.lista-briefingow summary::-webkit-details-marker { display: none; }
+.lista-briefingow details[open] summary .zajawka { display: none; }
+.naglowek-briefingu { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
 .naglowek-briefingu small { color: var(--tekst-2); }
+.etykiety { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.wyzwalacz-cron, .wyzwalacz-ręcznie, .wyzwalacz-webhook, .wyzwalacz-inny { background: var(--szkic-tlo); color: var(--tekst); }
+.zajawka { font-size: 14px; color: var(--tekst-2); overflow-wrap: anywhere; }
+.zajawka::after { content: "  ▸ rozwiń"; color: var(--link); white-space: nowrap; }
 .tresc-briefingu { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
