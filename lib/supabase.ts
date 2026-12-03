@@ -8,6 +8,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 // zalogowanej osoby: supabaseUzytkownika() z lib/auth.ts. Tego pliku do nich NIE używamy.
 // Jedyny świadomy wyjątek (lekcja 9): tabela briefings — cron i webhook nie mają zalogowanej
 // osoby, więc briefingi zapisuje i czyta tylko serwer tym połączeniem (zob. AGENTS.md).
+// Drugi wyjątek (lekcja 10): licznik api_usage w lib/limity.ts — zawsze po sprawdzeniu logowania.
 if (typeof window !== "undefined") {
   throw new Error("lib/supabase.ts działa tylko na serwerze.");
 }

@@ -8,6 +8,7 @@ import {
 } from "ai";
 import { z } from "zod";
 import { ANALIZA_INSTRUCTIONS } from "./studio-nova.ts";
+import { dodajZuzycie, type Zuzycie } from "./zuzycie.ts";
 
 // strictObject odrzuca dodatkowe pola, np. send_now. Zwykły z.object po cichu by je usunął.
 export const wynikAnalizySchema = z.strictObject({
@@ -65,6 +66,7 @@ export function kodBleduDostawcy(error: APICallError): KodBledu {
 export async function analizujWiadomosc(
   model: LanguageModel,
   wiadomosc: string,
+  zuzycie?: Zuzycie,
 ): Promise<RezultatAnalizy> {
   try {
     const result = await generateText({
@@ -74,6 +76,7 @@ export async function analizujWiadomosc(
       output: Output.object({ schema: wynikAnalizySchema }),
       maxOutputTokens: 1000,
     });
+    dodajZuzycie(zuzycie, result.usage, result.response.modelId);
 
     const kod = kodPowoduZakonczenia(result.finishReason);
     if (kod) return blad(kod);
@@ -89,6 +92,7 @@ export async function analizujWiadomosc(
     };
   } catch (error) {
     if (NoObjectGeneratedError.isInstance(error)) {
+      dodajZuzycie(zuzycie, error.usage);
       const kod = kodPowoduZakonczenia(error.finishReason);
       if (kod) return blad(kod);
       return blad(error.text?.trim() ? "format" : "odmowa");

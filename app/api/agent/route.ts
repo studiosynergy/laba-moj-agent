@@ -33,6 +33,10 @@ import {
   powodZatrzymania,
   zHamulcami,
 } from "@/lib/hamulce";
+import { NIE_MOGE_POKAZAC, sprawdzWiadomosc, strumienPoFiltrze, tekstNiedozwolony, type Odrzucenie } from "@/lib/ochrona";
+import { sprawdzLimit, zapiszZuzycie } from "@/lib/limity";
+import { zapiszZdarzenie } from "@/lib/zdarzenia";
+import { dodajZuzycie, noweZuzycie } from "@/lib/zuzycie";
 import { istniejeRozmowa, poprawnyNumer, tekstWiadomosci, utworzRozmowe, zapiszWymiane } from "@/lib/rozmowy";
 import { instrukcjaProfilu, wczytajProfil, zapiszProfilNarzedzie, type Profil } from "@/lib/profil";
 
@@ -45,12 +49,25 @@ export const maxDuration = 75;
 // - mode "analyze": wynik strukturalny (analiza JSON z lekcji 2).
 export async function POST(req: Request) {
   // Najpierw sesja: bez niej nie dotykamy modelu.
-  if (!(await zalogowanyUzytkownik())) return brakSesji();
+  const uzytkownik = await zalogowanyUzytkownik();
+  if (!uzytkownik) return brakSesji();
+
+  const body = await req.json().catch(() => null);
+  const trybAnalizy = body?.mode === "analyze";
+
+  // Lekcja 10, W2: wspólny limit wywołań — zaraz po logowaniu, przed walidacją i przed modelem.
+  const model = process.env.OPENROUTER_MODEL;
+  const limit = await sprawdzLimit(uzytkownik, trybAnalizy ? "analiza" : "czat", model);
+  if (!limit.ok) {
+    return trybAnalizy
+      ? Response.json({ ok: false, komunikat: limit.komunikat }, { status: limit.status })
+      : new Response(limit.komunikat, { status: limit.status });
+  }
+
   // Lekcja 7, W2: połączenie z bazą jako zalogowana osoba — użyte też do zapisu po zakończeniu odpowiedzi.
   const bazaUzytkownika = await supabaseUzytkownika();
 
   const apiKey = process.env.OPENROUTER_API_KEY;
-  const model = process.env.OPENROUTER_MODEL;
   if (!apiKey || !model) {
     const missing = [!apiKey && "OPENROUTER_API_KEY", !model && "OPENROUTER_MODEL"]
       .filter(Boolean)
@@ -61,11 +78,10 @@ export async function POST(req: Request) {
     );
   }
 
-  const body = await req.json().catch(() => null);
   const openrouter = createOpenRouter({ apiKey });
 
   // --- Tryb analizy: wynik strukturalny, sprawdzony schematem na serwerze ---
-  if (body?.mode === "analyze") {
+  if (trybAnalizy) {
     const { mode: _mode, ...reszta } = body;
     const zapytanie = zapytanieSchema.safeParse(reszta);
     if (!zapytanie.success) {
@@ -74,7 +90,15 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
-    const rezultat = await analizujWiadomosc(openrouter.chat(model), zapytanie.data.wiadomosc);
+    // Lekcja 10, W3: tokeny z AI SDK trafiają do wiersza api_usage tego wywołania.
+    const zuzycie = noweZuzycie();
+    const rezultat = await analizujWiadomosc(openrouter.chat(model), zapytanie.data.wiadomosc, zuzycie);
+    await zapiszZuzycie(limit.id, zuzycie);
+    // Lekcja 10, W2: filtr wyjścia — szkic ze znacznikiem albo fragmentem instrukcji nie trafia do przeglądarki.
+    if (rezultat.ok && tekstNiedozwolony(rezultat.wynik.draft)) {
+      await zapiszZdarzenie(uzytkownik, "zatrzymana odpowiedź", "analiza: znacznik albo fragment instrukcji w szkicu");
+      return Response.json({ ok: false, komunikat: NIE_MOGE_POKAZAC }, { status: 422 });
+    }
     return Response.json(rezultat, { status: rezultat.ok ? 200 : 502 });
   }
 
@@ -83,7 +107,28 @@ export async function POST(req: Request) {
   }
 
   // --- Tryb rozmowy: streaming i narzędzia ---
-  const messages = body.messages as UIMessage[];
+  const odPrzegladarki = body.messages as UIMessage[];
+
+  // Lekcja 10, W2: walidacja wejścia. Ostatnia wiadomość musi przejść sprawdzenie, inaczej model nie jest wywoływany.
+  const ostatnia = odPrzegladarki.at(-1);
+  if (!ostatnia || ostatnia.role !== "user" || !Array.isArray(ostatnia.parts)) {
+    return new Response("Brak wiadomości do wysłania.", { status: 400 });
+  }
+  const problem = problemWiadomosci(ostatnia);
+  if (problem) {
+    // Lekcja 10, W3: do rejestru idzie tylko powód, nigdy treść odrzuconej wiadomości.
+    await zapiszZdarzenie(uzytkownik, "odrzucone wejście", problem.powod);
+    return new Response(problem.komunikat, { status: 400 });
+  }
+
+  // Z historii z przeglądarki bierzemy tylko wiadomości użytkownika i asystenta (bez „system”).
+  // Wcześniejsze wiadomości użytkownika, które nie przechodzą walidacji, nie trafiają do modelu,
+  // choć zostają w oknie rozmowy.
+  const messages = odPrzegladarki.filter(
+    (m) =>
+      m === ostatnia ||
+      (Array.isArray(m.parts) && (m.role === "assistant" || (m.role === "user" && !problemWiadomosci(m)))),
+  );
 
   // Zdjęcia sprawdza serwer: tylko jpg/png/webp i najwyżej 4 MB na plik.
   for (const message of messages) {
@@ -99,10 +144,6 @@ export async function POST(req: Request) {
 
   // Lekcja 5, W2: rozmowa w bazie. Pierwsza wiadomość tworzy nową rozmowę;
   // numer z przeglądarki przyjmujemy tylko, jeśli taka rozmowa istnieje.
-  const ostatnia = messages.at(-1);
-  if (!ostatnia || ostatnia.role !== "user") {
-    return new Response("Brak wiadomości do wysłania.", { status: 400 });
-  }
   const tekstUzytkownika = tekstWiadomosci(ostatnia);
   let conversationId: number;
   try {
@@ -149,7 +190,7 @@ export async function POST(req: Request) {
     czas: czasNarzedzie,
     notatki,
     diagnostyka: narzedzieDiagnostyki({ model, narzedzia: () => nazwyNarzedzi, limitKrokow: LIMIT_KROKOW }),
-    generujObraz: narzedzieObrazu(apiKey),
+    generujObraz: narzedzieObrazu(apiKey, uzytkownik),
     szukajObrazu,
     pobierzObraz,
     // Lekcja 5, W3: zapis faktów o użytkowniku do user_profiles (granice w lib/profil.ts).
@@ -159,6 +200,8 @@ export async function POST(req: Request) {
   }, stan);
   nazwyNarzedzi.push(...Object.keys(tools));
 
+  // Lekcja 10, W3: łączne zużycie ze wszystkich kroków (totalUsage z części „finish”) zapisujemy po odpowiedzi.
+  const zuzycie = noweZuzycie();
   let zatrzymanie: string | null = null;
   let liczbaKrokow = 0;
   let liczbaWywolan = 0;
@@ -184,23 +227,30 @@ export async function POST(req: Request) {
 
   return createUIMessageStreamResponse({
     stream: toUIMessageStream({
-      stream: result.stream,
+      // Lekcja 10, W2: filtr wyjścia — całą odpowiedź zbieramy i sprawdzamy, zanim cokolwiek trafi do przeglądarki
+      // i do zapisu w onEnd. Odpowiedź pojawia się w całości, bez pisania na żywo (świadoma decyzja).
+      stream: strumienPoFiltrze(result.stream, () =>
+        zapiszZdarzenie(uzytkownik, "zatrzymana odpowiedź", "czat: znacznik albo fragment instrukcji w odpowiedzi"),
+      ),
       sendSources: true,
       messageMetadata: ({ part }) => {
         // conversationId mówi przeglądarce, do której rozmowy dopisywać kolejne wiadomości.
         if (part.type === "start") return { createdAt: Date.now(), conversationId };
         if (part.type === "finish-step") {
           liczbaKrokow += 1;
+          zuzycie.model = part.response.modelId;
           return { model: part.response.modelId, kroki: liczbaKrokow };
         }
         if (part.type === "tool-call") liczbaWywolan += 1;
         if (part.type === "finish") {
+          dodajZuzycie(zuzycie, part.totalUsage);
           return { kroki: liczbaKrokow, wywolania: liczbaWywolan, czasMs: Date.now() - stan.start, zatrzymanie };
         }
         return undefined;
       },
       // Zapis po zakończeniu odpowiedzi (nie każdy kawałek streamingu): pytanie + gotowa odpowiedź, raz.
       onEnd: async ({ responseMessage }) => {
+        await zapiszZuzycie(limit.id, zuzycie);
         try {
           await zapiszWymiane(conversationId, tekstUzytkownika, tekstWiadomosci(responseMessage), bazaUzytkownika);
         } catch (error) {
@@ -213,4 +263,15 @@ export async function POST(req: Request) {
       },
     }),
   });
+}
+
+// Tekst wiadomości użytkownika (bez dopisków o obrazie). Wiadomość z samym zdjęciem nie jest „pusta”.
+function problemWiadomosci(message: UIMessage): Odrzucenie | null {
+  const tekst = message.parts
+    .filter((p) => p.type === "text")
+    .map((p) => p.text)
+    .join("\n");
+  const maZdjecie = message.parts.some((p) => p.type === "file");
+  if (maZdjecie && !tekst.trim()) return null;
+  return sprawdzWiadomosc(tekst);
 }

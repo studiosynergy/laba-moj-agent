@@ -1,5 +1,7 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { brakSesji, zalogowanyUzytkownik } from "@/lib/auth";
+import { sprawdzLimit, zapiszZuzycie } from "@/lib/limity";
+import { noweZuzycie } from "@/lib/zuzycie";
 import { MAX_MAILI, podzielNaMaile, posortujMail, zapytanieTriageSchema } from "@/lib/triage";
 
 // Maile sortujemy równolegle; każdy ma własny limit 45 s, więc całość mieści się w 60 s.
@@ -8,7 +10,12 @@ export const maxDuration = 60;
 // Lekcja 8, W1: misja „triage”. Agent niczego nie wysyła — zwraca tylko karty do przeczytania.
 export async function POST(req: Request) {
   // Najpierw sesja: bez niej nie dotykamy modelu.
-  if (!(await zalogowanyUzytkownik())) return brakSesji(true);
+  const uzytkownik = await zalogowanyUzytkownik();
+  if (!uzytkownik) return brakSesji(true);
+  // Lekcja 10, W2: wspólny limit wywołań — zaraz po logowaniu, przed walidacją i przed modelem.
+  // Jedno sortowanie = jedno wywołanie licznika (maile w środku idą równolegle, najwyżej MAX_MAILI).
+  const limit = await sprawdzLimit(uzytkownik, "triage", process.env.OPENROUTER_MODEL);
+  if (!limit.ok) return Response.json({ ok: false, komunikat: limit.komunikat }, { status: limit.status });
 
   const apiKey = process.env.OPENROUTER_API_KEY;
   const model = process.env.OPENROUTER_MODEL;
@@ -37,6 +44,9 @@ export async function POST(req: Request) {
 
   const llm = createOpenRouter({ apiKey }).chat(model);
   // Promise.all zachowuje kolejność, a posortujMail nigdy nie rzuca błędu — zły mail daje kartę z komunikatem.
-  const karty = await Promise.all(maile.map((mail) => posortujMail(llm, mail)));
+  // Lekcja 10, W3: tokeny wszystkich maili z tego sortowania sumują się w jednym wierszu api_usage.
+  const zuzycie = noweZuzycie();
+  const karty = await Promise.all(maile.map((mail) => posortujMail(llm, mail, zuzycie)));
+  await zapiszZuzycie(limit.id, zuzycie);
   return Response.json({ ok: true, karty });
 }

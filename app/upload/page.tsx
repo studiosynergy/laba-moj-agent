@@ -2,10 +2,16 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import UploadForm from "@/components/UploadForm";
 import { zalogowanyUzytkownik } from "@/lib/auth";
+import { czyAdmin } from "@/lib/ochrona";
+import { zapiszZdarzenie } from "@/lib/zdarzenia";
 
 // Lekcja 6, W2: baza wiedzy — wklejanie dokumentów. Bez sesji przejście na /login.
 export default async function UploadPage() {
-  if (!(await zalogowanyUzytkownik())) redirect("/login");
+  const uzytkownik = await zalogowanyUzytkownik();
+  if (!uzytkownik) redirect("/login");
+  // Lekcja 10, W2: dokumenty dodaje tylko administrator (ADMIN_EMAILS). Ten sam warunek sprawdza endpoint /api/upload.
+  const admin = czyAdmin(uzytkownik.email);
+  if (!admin) await zapiszZdarzenie(uzytkownik, "brak dostępu", "strona /upload bez uprawnień administratora");
 
   return (
     <main className="chat profil">
@@ -24,7 +30,7 @@ export default async function UploadPage() {
           </Link>
         </div>
       </header>
-      <UploadForm />
+      {admin ? <UploadForm /> : <p className="error">Brak dostępu. Dokumenty do bazy wiedzy może dodawać tylko administrator.</p>}
     </main>
   );
 }

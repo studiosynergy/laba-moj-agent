@@ -1,8 +1,12 @@
 import { tool } from "ai";
 import { z } from "zod";
-import { MAX_OPIS_OBRAZU, generujObraz } from "./obrazy";
+import { MAX_OPIS_OBRAZU, MODEL_OBRAZOW, generujObraz } from "./obrazy";
 import { pobierzObrazy } from "./pobieranie";
 import { czas, czasPolski, pogoda, swieta, waluty, wikipedia } from "./zrodla";
+import { supabaseUzytkownika, zalogowanyUzytkownik, type Uzytkownik } from "./auth";
+import { zapiszZdarzenie } from "./zdarzenia";
+import { tekstNiedozwolony } from "./ochrona";
+import { sprawdzLimit } from "./limity";
 
 // Własne narzędzie (function calling).
 // description + inputSchema = to, co widzi model.
@@ -106,35 +110,55 @@ export const czasNarzedzie = tool({
   execute: async ({ miasto, strefa }, { abortSignal }) => czas(miasto, strefa, abortSignal),
 });
 
-// 7. notatki — zapis i odczyt w pamięci serwera (znikają po restarcie; baza danych w lekcji 5).
-// Granice: najwyżej 50 notatek po 500 znaków, tylko dopisywanie i odczyt (bez usuwania i edycji).
-// Uwaga: jedna wspólna lista dla wszystkich zalogowanych; na Vercelu każda instancja ma własną pamięć.
+// 7. notatki — lekcja 10: tabela notes w Supabase, połączeniem zalogowanej osoby (nigdy kluczem secret).
+// O tym, czyje są notatki, decyduje sesja sprawdzona na serwerze i RLS („tylko własne wiersze”), a nie model:
+// user_id wpisuje baza (auth.uid()), a odczyt zwraca wyłącznie notatki osoby, która rozmawia.
+// Granice: najwyżej 50 notatek na osobę po 500 znaków, tylko dopisywanie i odczyt (bez usuwania i edycji).
 const MAX_NOTATEK = 50;
-const notatkiWPamieci: { tresc: string; zapisano: string }[] = [];
+const POKAZ_NOTATEK = 20;
 
 export const notatki = tool({
   description:
-    "Zapisuje krótką notatkę albo pokazuje zapisane notatki. Użyj, gdy użytkownik prosi „zapisz”, „zanotuj”, " +
+    "Zapisuje krótką notatkę albo pokazuje zapisane notatki tej osoby. Użyj, gdy użytkownik prosi „zapisz”, „zanotuj”, " +
     "„zapamiętaj” albo „pokaż moje notatki”. Zapisuj tylko to, o co prosi użytkownik.",
   inputSchema: z.object({
     akcja: z.enum(["zapisz", "pokaz"]),
     tresc: z.string().trim().min(1).max(500).optional().describe("Treść notatki — wymagana przy akcji 'zapisz'"),
   }),
   execute: async ({ akcja, tresc }) => {
-    if (akcja === "zapisz") {
-      if (!tresc) return { ok: false as const, blad: "Podaj treść notatki." };
-      if (notatkiWPamieci.length >= MAX_NOTATEK) {
-        return { ok: false as const, blad: `Limit ${MAX_NOTATEK} notatek osiągnięty. Notatki znikną po restarcie serwera.` };
+    try {
+      const baza = await supabaseUzytkownika();
+      if (akcja === "zapisz") {
+        if (!tresc) return { ok: false as const, blad: "Podaj treść notatki." };
+        // Lekcja 10, W2: filtr wyjścia działa też na zapisie — znacznik ani fragment instrukcji nie trafi do bazy.
+        if (tekstNiedozwolony(tresc)) {
+          await zapiszZdarzenie(await zalogowanyUzytkownik(), "zatrzymana odpowiedź", "notatki: próba zapisu znacznika albo fragmentu instrukcji");
+          return { ok: false as const, blad: "Tej treści nie mogę zapisać w notatkach." };
+        }
+        const { count, error: bladLiczenia } = await baza.from("notes").select("id", { count: "exact", head: true });
+        if (bladLiczenia) throw bladLiczenia;
+        if ((count ?? 0) >= MAX_NOTATEK) {
+          return { ok: false as const, blad: `Limit ${MAX_NOTATEK} notatek osiągnięty.` };
+        }
+        const { error: bladZapisu } = await baza.from("notes").insert({ content: tresc });
+        if (bladZapisu) throw bladZapisu;
       }
-      notatkiWPamieci.push({ tresc, zapisano: czasPolski() });
+      const { data, error, count } = await baza
+        .from("notes")
+        .select("content, created_at", { count: "exact" })
+        .order("created_at", { ascending: false })
+        .limit(POKAZ_NOTATEK);
+      if (error) throw error;
+      return {
+        ok: true as const,
+        akcja,
+        liczba: count ?? data.length,
+        notatki: data.reverse().map((n) => ({ tresc: n.content as string, zapisano: czasPolski(new Date(n.created_at)) })),
+      };
+    } catch (error) {
+      console.error("Błąd notatek:", error);
+      return { ok: false as const, blad: "Baza notatek nie odpowiada. Spróbuj ponownie za chwilę." };
     }
-    return {
-      ok: true as const,
-      akcja,
-      liczba: notatkiWPamieci.length,
-      notatki: notatkiWPamieci.slice(-20),
-      uwaga: "Notatki są w pamięci serwera i znikną po jego restarcie.",
-    };
   },
 });
 
@@ -167,7 +191,8 @@ export function narzedzieDiagnostyki(opcje: { model: string; narzedzia: () => st
 // Obraz trafia do przeglądarki, a do modelu wraca tylko krótki tekst (toModelOutput),
 // żeby nie wysyłać modelowi całego pliku.
 // Granice: opis do 500 znaków, stały model obrazów, bez zdjęć wzorcowych.
-export function narzedzieObrazu(apiKey: string) {
+// Lekcja 10, W2: obraz z narzędzia agenta też liczy się do wspólnego limitu wywołań (płatna usługa).
+export function narzedzieObrazu(apiKey: string, uzytkownik: Uzytkownik) {
   return tool({
     description:
       "Generuje obraz (grafikę, plakat, logo, ilustrację) na podstawie opisu. " +
@@ -176,7 +201,11 @@ export function narzedzieObrazu(apiKey: string) {
     inputSchema: z.object({
       opis: z.string().min(1).max(MAX_OPIS_OBRAZU).describe("Opis obrazu po polsku, najwyżej 500 znaków"),
     }),
-    execute: async ({ opis }) => generujObraz(apiKey, opis),
+    execute: async ({ opis }) => {
+      const limit = await sprawdzLimit(uzytkownik, "obraz-agent", MODEL_OBRAZOW);
+      if (!limit.ok) return { ok: false as const, blad: limit.komunikat };
+      return generujObraz(apiKey, opis);
+    },
     toModelOutput: ({ output }) => ({
       type: "text",
       value: output.ok

@@ -4,6 +4,7 @@ import { KOMUNIKATY, kodBleduDostawcy, kodPowoduZakonczenia, type KodBledu } fro
 import { LIMIT_KROKOW } from "@/lib/hamulce";
 import { BladWyniku, BrakDanychWejscia, type DefinicjaMisji, type Sekcja } from "@/lib/misje";
 import { szukajWiedzy } from "@/lib/wiedza";
+import { dodajZuzycie, type Zuzycie } from "@/lib/zuzycie";
 
 // Lekcja 8, W2: wykonanie misji. Dwa kroki, żeby źródła były prawdziwe:
 // 1) agent szuka w internecie (web_search, limit kroków jak w czacie) i robi notatki,
@@ -42,7 +43,7 @@ function prawdziweZrodla(zrodla: { sourceType: string; url?: string; title?: str
   return [...wynik.values()].slice(0, MAX_ZRODEL);
 }
 
-export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, string>): Promise<WynikMisji> {
+export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, string>, zuzycie?: Zuzycie): Promise<WynikMisji> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   const nazwaModelu = process.env.OPENROUTER_MODEL;
   if (!apiKey || !nazwaModelu) return blad("dostawca");
@@ -77,6 +78,7 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
           }),
         ),
       );
+      for (const w of wyniki) dodajZuzycie(zuzycie, w.usage, w.response.modelId);
       zrodla = prawdziweZrodla(wyniki.flatMap((w) => [...w.sources, ...w.steps.flatMap((s) => s.sources)]));
       // Bez stron z wyszukiwania nie piszemy raportu „z pamięci” — mówimy to wprost.
       if (zrodla.length === 0) {
@@ -116,6 +118,7 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
       maxOutputTokens: 2000,
       abortSignal: sygnal,
     });
+    dodajZuzycie(zuzycie, pisanie.usage, pisanie.response.modelId);
     const kod = kodPowoduZakonczenia(pisanie.finishReason);
     if (kod) return blad(kod);
     const sprawdzony = m.schemat.safeParse(pisanie.output);
@@ -126,6 +129,7 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
     if (error instanceof BrakDanychWejscia) return { ok: false, kod: "za_malo_danych", komunikat: error.message };
     if (error instanceof BladWyniku) return { ok: false, kod: "dopasowanie", komunikat: error.message };
     if (NoObjectGeneratedError.isInstance(error)) {
+      dodajZuzycie(zuzycie, error.usage);
       const kod = kodPowoduZakonczenia(error.finishReason);
       return blad(kod ?? (error.text?.trim() ? "format" : "odmowa"));
     }

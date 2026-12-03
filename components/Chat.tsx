@@ -173,9 +173,11 @@ type ChatProps = {
   email?: string | null;
   imieKonta?: string | null;
   avatar?: string | null;
+  // Lekcja 10, W2: link do bazy wiedzy widzi tylko administrator (decyzja zapada na serwerze, w app/page.tsx).
+  admin?: boolean;
 };
 
-export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy, imie, email, imieKonta, avatar }: ChatProps) {
+export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy, imie, email, imieKonta, avatar, admin = false }: ChatProps) {
   const router = useRouter();
   const [tryb, setTryb] = useState<"czat" | "analiza">("czat");
   const [text, setText] = useState("");
@@ -320,9 +322,16 @@ export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy
           <Link href="/profile" className="link">
             Profil
           </Link>
-          <Link href="/upload" className="link">
-            Baza wiedzy
-          </Link>
+          {admin && (
+            <Link href="/upload" className="link">
+              Baza wiedzy
+            </Link>
+          )}
+          {admin && (
+            <Link href="/admin/security" className="link">
+              Bezpieczeństwo
+            </Link>
+          )}
           <Link href="/email-triage" className="link">
             Triage
           </Link>

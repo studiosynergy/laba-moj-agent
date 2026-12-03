@@ -2,6 +2,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { generateText } from "ai";
 import { z } from "zod";
 import { brakSesji, zalogowanyUzytkownik } from "@/lib/auth";
+import { sprawdzLimit, zapiszZuzycie } from "@/lib/limity";
 
 export const maxDuration = 30;
 
@@ -33,7 +34,11 @@ Pisz zwykłym tekstem, bez nagłówków i list.`;
 
 // Lekcja 4, W3: krótkie podsumowanie od agenta pod kartami. Bez narzędzi — model dostaje tylko dane kart.
 export async function POST(req: Request) {
-  if (!(await zalogowanyUzytkownik())) return brakSesji();
+  const uzytkownik = await zalogowanyUzytkownik();
+  if (!uzytkownik) return brakSesji();
+  // Lekcja 10, W2: wspólny limit wywołań — zaraz po logowaniu, przed walidacją i przed modelem.
+  const limit = await sprawdzLimit(uzytkownik, "podsumowanie", process.env.OPENROUTER_MODEL);
+  if (!limit.ok) return Response.json({ ok: false, blad: limit.komunikat }, { status: limit.status });
   const apiKey = process.env.OPENROUTER_API_KEY;
   const model = process.env.OPENROUTER_MODEL;
   if (!apiKey || !model) {
@@ -60,6 +65,8 @@ export async function POST(req: Request) {
       maxOutputTokens: 1500,
       abortSignal: AbortSignal.timeout(20_000),
     });
+    // Lekcja 10, W3: tokeny z AI SDK do wiersza api_usage tego wywołania.
+    await zapiszZuzycie(limit.id, { wejscie: wynik.usage.inputTokens ?? 0, wyjscie: wynik.usage.outputTokens ?? 0, model: wynik.response.modelId });
     // Gdy model mimo to skończy na limicie, mówimy to wprost zamiast urwanego zdania.
     const tekst = wynik.finishReason === "length" ? `${wynik.text.trim()}… (podsumowanie ucięte przez limit długości)` : wynik.text.trim();
     return Response.json({ ok: true, tekst, model: wynik.response.modelId });

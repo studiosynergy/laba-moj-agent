@@ -1,12 +1,17 @@
 import { brakSesji, zalogowanyUzytkownik } from "@/lib/auth";
-import { DOZWOLONE_TYPY, MAX_OPIS_OBRAZU, MAX_ROZMIAR_B, generujObraz, rozmiarDataUrl } from "@/lib/obrazy";
+import { sprawdzLimit } from "@/lib/limity";
+import { DOZWOLONE_TYPY, MAX_OPIS_OBRAZU, MAX_ROZMIAR_B, MODEL_OBRAZOW, generujObraz, rozmiarDataUrl } from "@/lib/obrazy";
 
 export const maxDuration = 60;
 
 // Generowanie obrazu: przyjmuje opis, zwraca obraz i nazwę modelu, który go zrobił.
 export async function POST(req: Request) {
   // Najpierw sesja: bez niej nie dotykamy modelu.
-  if (!(await zalogowanyUzytkownik())) return brakSesji(true);
+  const uzytkownik = await zalogowanyUzytkownik();
+  if (!uzytkownik) return brakSesji(true);
+  // Lekcja 10, W2: wspólny limit wywołań — zaraz po logowaniu, przed walidacją i przed modelem.
+  const limit = await sprawdzLimit(uzytkownik, "obraz", MODEL_OBRAZOW);
+  if (!limit.ok) return Response.json({ error: limit.komunikat }, { status: limit.status });
 
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {

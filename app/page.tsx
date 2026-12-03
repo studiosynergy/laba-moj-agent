@@ -4,6 +4,7 @@ import Chat from "@/components/Chat";
 import { poprawnyNumer, wczytajRozmowe } from "@/lib/rozmowy";
 import { imieDoPowitania } from "@/lib/profil";
 import { zalogowanyUzytkownik } from "@/lib/auth";
+import { czyAdmin } from "@/lib/ochrona";
 
 // Adres mówi, którą rozmowę pokazać:
 //   /?rozmowa=5  → rozmowa nr 5 (kliknięta w /history),
@@ -45,6 +46,7 @@ export default async function Home({
       email={uzytkownik.email}
       imieKonta={uzytkownik.imie}
       avatar={uzytkownik.avatar}
+      admin={czyAdmin(uzytkownik.email)}
       // Inny klucz = czat budowany od zera (np. każde „+ Nowa rozmowa” ma własny znacznik w adresie).
       key={rozmowa ? `rozmowa-${rozmowa.id}` : `nowa-${parametry.nowa ?? ""}`}
       poczatkowaRozmowa={rozmowa?.id ?? null}

@@ -713,3 +713,12 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .zajawka { font-size: 14px; color: var(--tekst-2); overflow-wrap: anywhere; }
 .zajawka::after { content: "  ▸ rozwiń"; color: var(--link); white-space: nowrap; }
 .tresc-briefingu { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
+
+/* Lekcja 10, W3: panel /admin/security — proste tabele. */
+.panel-bezpieczenstwa section { margin: 8px 0 28px; }
+.panel-bezpieczenstwa h2 { font-size: 16px; margin: 0 0 10px; }
+.panel-bezpieczenstwa table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--karta); border: 1px solid var(--ramka); border-radius: 10px; overflow: hidden; }
+.panel-bezpieczenstwa th,
+.panel-bezpieczenstwa td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--ramka); vertical-align: top; overflow-wrap: anywhere; }
+.panel-bezpieczenstwa th { font-size: 12px; font-weight: 600; color: var(--tekst-2); }
+.panel-bezpieczenstwa tr:last-child td { border-bottom: none; }

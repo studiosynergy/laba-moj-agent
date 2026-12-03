@@ -1,6 +1,8 @@
 import { tool } from "ai";
 import { z } from "zod";
-import { supabaseUzytkownika } from "@/lib/auth";
+import { supabaseUzytkownika, zalogowanyUzytkownik } from "@/lib/auth";
+import { zapiszZdarzenie } from "@/lib/zdarzenia";
+import { tekstNiedozwolony } from "@/lib/ochrona";
 
 // Pamięć o użytkowniku (lekcja 5, W3). Tylko serwer.
 // Tabela user_profiles: id, created_at, name (text), preferences (jsonb).
@@ -87,18 +89,27 @@ ${dane}`;
 export async function zapiszProfil(imie: string | undefined, fakty: { nazwa: string; wartosc: string }[]) {
   const odrzucone: string[] = [];
   const nowe: Record<string, string> = {};
+  let zatrzymanyFiltrem = false;
 
   for (const { nazwa, wartosc } of fakty.slice(0, MAX_FAKTOW_NA_RAZ)) {
     const klucz = oczyscNazwe(nazwa);
     const tekst = wartosc.trim().slice(0, MAX_WARTOSC);
-    if (!klucz || !tekst || ZAKAZANE_NAZWY.test(klucz) || PODEJRZANE_WARTOSCI.test(tekst)) {
+    // Lekcja 10, W2: znacznik ani fragment instrukcji agenta nie trafi do profilu (filtr wyjścia na zapisie).
+    const niedozwolony = tekstNiedozwolony(`${klucz} ${tekst}`);
+    if (niedozwolony) zatrzymanyFiltrem = true;
+    if (!klucz || !tekst || ZAKAZANE_NAZWY.test(klucz) || PODEJRZANE_WARTOSCI.test(tekst) || niedozwolony) {
       odrzucone.push(nazwa);
       continue;
     }
     nowe[klucz] = tekst;
   }
   const czysteImie = imie?.trim().slice(0, MAX_IMIE) || undefined;
-  if (czysteImie && PODEJRZANE_WARTOSCI.test(czysteImie)) {
+  const imieNiedozwolone = Boolean(czysteImie && tekstNiedozwolony(czysteImie));
+  // Lekcja 10, W3: blokada filtrem trafia do rejestru (sam powód, bez zapisywanej treści).
+  if (zatrzymanyFiltrem || imieNiedozwolone) {
+    await zapiszZdarzenie(await zalogowanyUzytkownik(), "zatrzymana odpowiedź", "profil: próba zapisu znacznika albo fragmentu instrukcji");
+  }
+  if (czysteImie && (PODEJRZANE_WARTOSCI.test(czysteImie) || imieNiedozwolone)) {
     return { ok: false as const, blad: "To nie wygląda na imię. Nie zapisano." };
   }
   if (!czysteImie && Object.keys(nowe).length === 0) {

@@ -9,6 +9,7 @@ import {
 import { z } from "zod";
 import { KOMUNIKATY, kodBleduDostawcy, kodPowoduZakonczenia, type KodBledu } from "./analiza.ts";
 import { szukajWiedzy } from "@/lib/wiedza";
+import { dodajZuzycie, type Zuzycie } from "@/lib/zuzycie";
 import { kwoty } from "@/lib/kwoty";
 
 // Lekcja 8, W1: misja „triage” — kilka maili na wejściu, karta z ustalonymi polami na wyjściu.
@@ -117,7 +118,7 @@ function polecenie(mail: string, fragmenty: { tytul: string; tresc: string }[] |
 }
 
 // Jeden mail → jedna karta. Nieudana próba = nazwany błąd, nigdy wynik zastępczy.
-export async function posortujMail(model: LanguageModel, mail: string): Promise<KartaTriage> {
+export async function posortujMail(model: LanguageModel, mail: string, zuzycie?: Zuzycie): Promise<KartaTriage> {
   if (mail.length > MAX_ZNAKOW_MAILA) return blad("za_dlugi", mail);
   // Ta sama funkcja co narzędzie searchKnowledge: tylko odczyt i tylko dokumenty zalogowanej osoby (RLS).
   const wiedza = await szukajWiedzy(mail);
@@ -131,6 +132,7 @@ export async function posortujMail(model: LanguageModel, mail: string): Promise<
       maxOutputTokens: 1000,
       abortSignal: AbortSignal.timeout(LIMIT_CZASU_MS),
     });
+    dodajZuzycie(zuzycie, result.usage, result.response.modelId);
 
     const kod = kodPowoduZakonczenia(result.finishReason);
     if (kod) return blad(kod, mail);
@@ -153,6 +155,7 @@ export async function posortujMail(model: LanguageModel, mail: string): Promise<
     return { ok: true, wynik: { ...dane, zrodla, szkic: zPodpisem(dane.szkic) }, ...(uwaga && { uwaga }) };
   } catch (error) {
     if (NoObjectGeneratedError.isInstance(error)) {
+      dodajZuzycie(zuzycie, error.usage);
       const kod = kodPowoduZakonczenia(error.finishReason);
       if (kod) return blad(kod, mail);
       return blad(error.text?.trim() ? "format" : "odmowa", mail);
