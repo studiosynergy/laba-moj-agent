@@ -8,10 +8,10 @@ const adres = process.env.NEXT_PUBLIC_SITE_URL;
 export const metadata: Metadata = {
   metadataBase: adres ? new URL(adres) : undefined,
   title: "Asystent · AI Business Partners",
-  description: "Szkice odpowiedzi na maile klientów, zgodne z ofertą firmy. Ty sprawdzasz i wysyłasz.",
+  description: "Prototyp agenta AI na stronę www. Odpowiada klientom z Twojego cennika, FAQ i regulaminu.",
   openGraph: {
     title: "Asystent AI Business Partners",
-    description: "Odpowiedź dla klienta gotowa, zanim skończysz kawę. Agent pisze szkic, Ty sprawdzasz i wysyłasz.",
+    description: "Twoja strona odpowiada klientom. Także o 23:00. Prototyp agenta AI na stronę www.",
     locale: "pl_PL",
     type: "website",
   },

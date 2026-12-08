@@ -3,8 +3,8 @@
 export const NAZWA_PRODUKTU = "Asystent AI Business Partners";
 
 export const OPIS_PRODUKTU =
-  "Szkice odpowiedzi na maile klientów, zgodne z ofertą firmy. Ty sprawdzasz i wysyłasz.";
+  "Agent AI, który odpowiada klientom na Twojej stronie www — z Twojego cennika, FAQ i regulaminu. Prototyp.";
 
 // Przykład do kliknięcia w pustym czacie i do animacji na stronie powitalnej.
 export const PRZYKLADOWE_PYTANIE =
-  "Klient pyta, ile kosztuje szkolenie z AI dla zespołu 10 osób i od czego zaczyna się współpraca. Przygotuj szkic odpowiedzi.";
+  "Ile kosztuje szkolenie z AI dla zespołu 10 osób i od czego zaczyna się współpraca?";
