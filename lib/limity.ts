@@ -21,7 +21,7 @@ export type Miejsce =
   | "dokument"
   | "podsumowanie";
 
-export type WynikLimitu = { ok: true; id: number } | { ok: false; status: 429 | 503; komunikat: string };
+export type WynikLimitu = { ok: true; id: number } | { ok: false; status: 403 | 429 | 503; komunikat: string };
 
 const DOMYSLNY_LIMIT_GODZINOWY = 50;
 const DOMYSLNY_LIMIT_DZIENNY = 10_000;
@@ -95,6 +95,15 @@ export async function tokenyOd(db: SupabaseClient, userId: string, od: Date): Pr
 export async function sprawdzLimit(uzytkownik: Uzytkownik, miejsce: Miejsce, model?: string): Promise<WynikLimitu> {
   try {
     const db = supabase();
+
+    // 0. Lekcja 11, W2: konto zablokowane w panelu działa od razu (sesja w przeglądarce może jeszcze żyć do godziny).
+    const { data: konto, error: bladKonta } = await db.auth.admin.getUserById(uzytkownik.id);
+    if (bladKonta || !konto?.user) throw bladKonta ?? new Error("Nie znaleziono konta.");
+    const zablokowaneDo = konto.user.banned_until ? new Date(konto.user.banned_until).getTime() : 0;
+    if (zablokowaneDo > Date.now()) {
+      await zapiszZdarzenie(uzytkownik, "brak dostępu", `konto zablokowane (${miejsce})`, true);
+      return { ok: false, status: 403, komunikat: "To konto jest zablokowane. Skontaktuj się z administratorem." };
+    }
 
     // 1. Limit godzinowy: liczba wywołań z ostatnich 60 minut.
     const naGodzine = limitGodzinowy();

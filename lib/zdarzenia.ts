@@ -11,7 +11,9 @@ export type RodzajZdarzenia =
   | "zatrzymana odpowiedź"
   | "limit godzinowy"
   | "limit dzienny"
-  | "brak dostępu";
+  | "brak dostępu"
+  | "blokada konta"
+  | "odblokowanie konta";
 
 const DZIESIEC_MINUT_MS = 10 * 60 * 1000;
 

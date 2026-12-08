@@ -329,8 +329,8 @@ export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy
             </Link>
           )}
           {admin && (
-            <Link href="/admin/security" className="link">
-              Bezpieczeństwo
+            <Link href="/admin/dashboard" className="link">
+              Panel
             </Link>
           )}
           <Link href="/email-triage" className="link">

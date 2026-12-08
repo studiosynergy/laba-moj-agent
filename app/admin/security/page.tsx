@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import MenuPanelu from "@/components/MenuPanelu";
 import { zalogowanyUzytkownik } from "@/lib/auth";
 import { limitDzienny, limitGodzinowy, poczatekDniaWPolsce } from "@/lib/limity";
 import { czyAdmin } from "@/lib/ochrona";
@@ -103,22 +104,12 @@ export default async function SecurityPage() {
   const ranking = [...top.values()].sort((a, b) => b.tokeny - a.tokeny).slice(0, 10);
 
   return (
-    <main className="chat historia panel-bezpieczenstwa">
-      <header className="topbar">
-        <div className="marka">
-          <span className="plakietka-asystent">Agent AI</span>
-          <h1>Bezpieczeństwo</h1>
-          <p className="podtytul">
-            Limity: {limitGodzinowy()} wywołań na godzinę i {liczba(limitDzienny())} tokenów dziennie na osobę. Dzień liczony od{" "}
-            {czasPolski(odPolnocy.toISOString())} (północ czasu polskiego).
-          </p>
-        </div>
-        <div className="akcje">
-          <Link href="/" className="link">
-            ← Czat
-          </Link>
-        </div>
-      </header>
+    <main className="chat historia panel-bezpieczenstwa panel">
+      <MenuPanelu
+        aktywna="/admin/security"
+        tytul="Bezpieczeństwo"
+        podtytul={`Limity: ${limitGodzinowy()} wywołań na godzinę i ${liczba(limitDzienny())} tokenów dziennie na osobę. Dzień liczony od ${czasPolski(odPolnocy.toISOString())} (północ czasu polskiego).`}
+      />
 
       {bledy.map((b) => (
         <p key={b} className="error">

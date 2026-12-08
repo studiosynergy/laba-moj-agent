@@ -741,3 +741,39 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .przyklad-pytania span { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--link); margin-bottom: 4px; }
 .przyklad-pytania:hover:not(:disabled) { background: var(--drugi-hover-tlo); transform: translateY(-1px); }
 .przyklad-pytania:disabled { opacity: 0.6; cursor: default; }
+
+/* Lekcja 11, W2: panel administratora */
+.panel .akcje .link.aktywna { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.panel .tryby a { text-decoration: none; color: inherit; }
+.kafelki { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
+.kafelek { background: var(--karta); border: 1px solid var(--ramka); border-radius: var(--promien); padding: 18px; display: grid; gap: 6px; align-content: start; }
+.kafelek span { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--tekst-2); }
+.kafelek strong { font-size: 2rem; line-height: 1.1; letter-spacing: -0.02em; }
+.kafelek small { color: var(--tekst-2); font-size: 12px; line-height: 1.4; }
+.wykresy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.wykres { margin: 0; background: var(--karta); border: 1px solid var(--ramka); border-radius: var(--promien); padding: 18px; }
+.wykres figcaption { display: grid; gap: 2px; margin-bottom: 10px; }
+.wykres figcaption small { color: var(--tekst-2); font-size: 12px; }
+.wykres-pole { height: 260px; }
+.panel-filtry { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.panel-filtry input, .panel-filtry select { font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--ramka); background: var(--karta); color: var(--tekst); }
+.panel-filtry input { flex: 1 1 220px; }
+.panel-filtry button { font: inherit; padding: 8px 16px; border-radius: 10px; border: none; background: var(--akcent); color: var(--akcent-tekst); cursor: pointer; }
+.tabela-przewijana { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tabela-przewijana table { min-width: 860px; }
+.znaczek { margin-left: 6px; font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--fiolet-l); color: var(--fiolet-d); }
+.stan-zablokowane { color: var(--blad); font-weight: 600; }
+.blokada { display: grid; gap: 2px; }
+.link.niebezpieczny { color: var(--blad); }
+@media (max-width: 860px) {
+  .kafelki { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wykresy { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+  .kafelki { grid-template-columns: 1fr; }
+}
+.chat.panel { max-width: 1120px; }
+.blokada .link { font: inherit; font-size: 14px; background: none; border: 1px solid var(--ramka); border-radius: 999px; padding: 4px 12px; cursor: pointer; color: var(--tekst); }
+.blokada .link.niebezpieczny { color: var(--blad); border-color: var(--blad); }
+.panel .tryby a { display: inline-flex; align-items: center; padding: 8px 16px; border-radius: 999px; }
+.panel .tryby a.aktywny { background: var(--akcent); color: var(--akcent-tekst); }
