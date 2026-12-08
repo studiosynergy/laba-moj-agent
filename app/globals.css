@@ -777,3 +777,4 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .blokada .link.niebezpieczny { color: var(--blad); border-color: var(--blad); }
 .panel .tryby a { display: inline-flex; align-items: center; padding: 8px 16px; border-radius: 999px; }
 .panel .tryby a.aktywny { background: var(--akcent); color: var(--akcent-tekst); }
+.login-motyw { display: flex; justify-content: flex-end; padding-top: 16px; }

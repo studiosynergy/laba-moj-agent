@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { supabasePrzegladarka } from "@/lib/auth-przegladarka";
 import { bezpiecznyPowrot } from "@/lib/powrot";
+import PrzelacznikTrybu from "@/components/PrzelacznikTrybu";
 
 // Lekcja 7, W1: logowanie e-mailem i hasłem przez Supabase Auth (zamiast wspólnego hasła).
 type Zakladka = "logowanie" | "rejestracja";
@@ -125,6 +126,9 @@ export default function Login({
 
   return (
     <main className="chat login">
+      <div className="login-motyw">
+        <PrzelacznikTrybu />
+      </div>
       <div className="login-karta">
         <div className="marka">
           <span className="plakietka-asystent">Agent AI</span>

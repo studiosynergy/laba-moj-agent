@@ -289,3 +289,4 @@
   .lp-drugi { text-align: center; }
   .lp-okno-tresc { min-height: 260px; }
 }
+.lp-pasek-akcje { display: flex; align-items: center; gap: 8px; }

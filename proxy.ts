@@ -8,7 +8,8 @@ import { DOMYSLNY_POWROT, bezpiecznyPowrot } from "@/lib/powrot";
 // Endpointy w app/api nie są tu przekierowywane — każdy sam sprawdza sesję i zwraca 401.
 // To tylko pierwsza bramka: strony i endpointy i tak sprawdzają użytkownika same.
 
-const PUBLICZNE = ["/login", "/auth"];
+// Lekcja 11, W3: ikona, obraz podglądu linku i manifest muszą być dostępne bez logowania.
+const PUBLICZNE = ["/login", "/auth", "/icon", "/apple-icon", "/opengraph-image", "/manifest.webmanifest"];
 
 export async function proxy(request: NextRequest) {
   let odpowiedz = NextResponse.next({ request });

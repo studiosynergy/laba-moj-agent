@@ -3,6 +3,7 @@ import Link from "next/link";
 import ProfilEdytor from "@/components/ProfilEdytor";
 import { wczytajProfil, type Profil } from "@/lib/profil";
 import { zalogowanyUzytkownik } from "@/lib/auth";
+import PrzelacznikTrybu from "@/components/PrzelacznikTrybu";
 
 // Lekcja 5, W3 (standard): co agent wie o użytkowniku — podgląd, poprawianie i usuwanie.
 // Bez sesji nie czytamy bazy — przejście na /login.
@@ -27,6 +28,7 @@ export default async function ProfilePage() {
           <p className="podtytul">To agent wie o Tobie. Możesz to poprawić albo usunąć.</p>
         </div>
         <div className="akcje">
+          <PrzelacznikTrybu />
           <Link href="/history" className="link">
             Historia
           </Link>

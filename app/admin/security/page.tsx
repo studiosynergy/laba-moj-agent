@@ -6,6 +6,7 @@ import { limitDzienny, limitGodzinowy, poczatekDniaWPolsce } from "@/lib/limity"
 import { czyAdmin } from "@/lib/ochrona";
 import { supabase } from "@/lib/supabase";
 import { zapiszZdarzenie } from "@/lib/zdarzenia";
+import PrzelacznikTrybu from "@/components/PrzelacznikTrybu";
 
 // Lekcja 10, W3: panel bezpieczeństwa — logi, alerty i top użytkowników według tokenów.
 // Kolejność ma znaczenie:
@@ -39,6 +40,7 @@ export default async function SecurityPage() {
             <h1>Bezpieczeństwo</h1>
           </div>
           <div className="akcje">
+            <PrzelacznikTrybu />
             <Link href="/" className="link">
               ← Czat
             </Link>

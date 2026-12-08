@@ -2,6 +2,7 @@ import Link from "next/link";
 import { NAZWA_PRODUKTU, PRZYKLADOWE_PYTANIE } from "@/lib/produkt";
 import PiszacaRozmowa from "@/components/PiszacaRozmowa";
 import Wejscia from "@/components/Wejscia";
+import PrzelacznikTrybu from "@/components/PrzelacznikTrybu";
 
 // Lekcja 11, W1: strona powitalna dla osób bez konta.
 // Nie woła modelu i nie czyta bazy — same teksty. Opisuje tylko to, co naprawdę jest w aplikacji.
@@ -26,9 +27,12 @@ export default function Landing() {
           <span className="lp-kropka" aria-hidden="true" />
           {NAZWA_PRODUKTU}
         </span>
-        <Link href="/login" className="lp-zaloguj">
-          Zaloguj się
-        </Link>
+        <div className="lp-pasek-akcje">
+          <PrzelacznikTrybu />
+          <Link href="/login" className="lp-zaloguj">
+            Zaloguj się
+          </Link>
+        </div>
       </header>
 
       <main>

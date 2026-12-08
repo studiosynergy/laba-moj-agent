@@ -4,6 +4,7 @@ import UploadForm from "@/components/UploadForm";
 import { zalogowanyUzytkownik } from "@/lib/auth";
 import { czyAdmin } from "@/lib/ochrona";
 import { zapiszZdarzenie } from "@/lib/zdarzenia";
+import PrzelacznikTrybu from "@/components/PrzelacznikTrybu";
 
 // Lekcja 6, W2: baza wiedzy — wklejanie dokumentów. Bez sesji przejście na /login.
 export default async function UploadPage() {
@@ -22,6 +23,7 @@ export default async function UploadPage() {
           <p className="podtytul">Wklej dokument (cennik, FAQ, regulamin). Agent będzie odpowiadał na jego podstawie.</p>
         </div>
         <div className="akcje">
+          <PrzelacznikTrybu />
           <Link href="/history" className="link">
             Historia
           </Link>

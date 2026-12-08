@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { NAZWA_PRODUKTU } from "@/lib/produkt";
+import PrzelacznikTrybu from "@/components/PrzelacznikTrybu";
 
 // Lekcja 11, W2: wspólne menu panelu administratora.
 const POZYCJE = [
@@ -17,6 +18,7 @@ export default function MenuPanelu({ aktywna, tytul, podtytul }: { aktywna?: str
         {podtytul && <p className="podtytul">{podtytul}</p>}
       </div>
       <nav className="akcje" aria-label="Panel administratora">
+        <PrzelacznikTrybu />
         {POZYCJE.map((p) => (
           <Link key={p.href} href={p.href} className={`link${aktywna === p.href ? " aktywna" : ""}`} aria-current={aktywna === p.href ? "page" : undefined}>
             {p.nazwa}
@@ -39,6 +41,7 @@ export function BrakDostepu({ tytul }: { tytul: string }) {
           <h1>{tytul}</h1>
         </div>
         <div className="akcje">
+          <PrzelacznikTrybu />
           <Link href="/" className="link">
             ← Czat
           </Link>

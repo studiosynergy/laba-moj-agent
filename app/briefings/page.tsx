@@ -3,6 +3,7 @@ import Link from "next/link";
 import { zalogowanyUzytkownik } from "@/lib/auth";
 import { czasBriefingu } from "@/lib/briefing";
 import { supabase } from "@/lib/supabase";
+import PrzelacznikTrybu from "@/components/PrzelacznikTrybu";
 
 // Lekcja 9, W3: historia tego, co agent zrobił sam (cron, webhook, wywołania ręczne).
 // Briefingi są wspólne dla wszystkich zalogowanych. Kolejność ma znaczenie:
@@ -48,6 +49,7 @@ export default async function BriefingsPage() {
           <p className="podtytul">Co agent zrobił sam: poranne briefingi i reakcje na zdarzenia. 20 ostatnich.</p>
         </div>
         <div className="akcje">
+          <PrzelacznikTrybu />
           <Link href="/" className="link">
             ← Czat
           </Link>

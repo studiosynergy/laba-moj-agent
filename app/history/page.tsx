@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { listaRozmow, type WpisHistorii } from "@/lib/rozmowy";
 import { zalogowanyUzytkownik } from "@/lib/auth";
+import PrzelacznikTrybu from "@/components/PrzelacznikTrybu";
 
 // Lekcja 5, W2 (standard): lista zapisanych rozmów, jak pasek boczny w ChatGPT.
 // Bez sesji nie czytamy bazy — przejście na /login.
@@ -30,6 +31,7 @@ export default async function HistoryPage() {
           <p className="podtytul">Kliknij rozmowę, żeby do niej wrócić i pisać dalej.</p>
         </div>
         <div className="akcje">
+          <PrzelacznikTrybu />
           <Link href="/?nowa=historia" className="link">
             + Nowa rozmowa
           </Link>
