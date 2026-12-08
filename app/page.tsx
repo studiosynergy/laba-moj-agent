@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import type { UIMessage } from "ai";
 import Chat from "@/components/Chat";
+import Landing from "@/components/Landing";
+import "./landing.css";
 import { poprawnyNumer, wczytajRozmowe } from "@/lib/rozmowy";
 import { imieDoPowitania } from "@/lib/profil";
 import { zalogowanyUzytkownik } from "@/lib/auth";
@@ -15,9 +17,14 @@ export default async function Home({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  // Bez zweryfikowanej sesji nie czytamy bazy — przejście na /login.
+  // Lekcja 11: bez zweryfikowanej sesji — strona powitalna (bez bazy i bez modelu).
+  // Adres z parametrami rozmowy bez sesji nadal prowadzi na logowanie.
   const uzytkownik = await zalogowanyUzytkownik();
-  if (!uzytkownik) redirect("/login");
+  if (!uzytkownik) {
+    const p = await searchParams;
+    if (p.rozmowa !== undefined || p.nowa !== undefined) redirect("/login");
+    return <Landing />;
+  }
 
   const parametry = await searchParams;
   const nowa = typeof parametry.nowa === "string";

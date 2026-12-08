@@ -14,5 +14,7 @@ export default async function LoginPage({
   if (await zalogowanyUzytkownik()) redirect(powrot);
   // W3: powrót z Google z błędem albo po anulowaniu — tylko znany kod, nigdy tekst z adresu.
   const bladGoogle = parametry.blad === "anulowano" || parametry.blad === "blad" ? parametry.blad : undefined;
-  return <Login powrot={powrot} bladGoogle={bladGoogle} />;
+  // Lekcja 11: przycisk „Zacznij za darmo” otwiera od razu zakładkę zakładania konta.
+  const start = parametry.tryb === "rejestracja" ? "rejestracja" : "logowanie";
+  return <Login powrot={powrot} bladGoogle={bladGoogle} zakladkaStart={start} />;
 }

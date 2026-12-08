@@ -41,8 +41,16 @@ const KOMUNIKATY_GOOGLE: Record<string, string> = {
   blad: "Nie udało się zalogować przez Google. Spróbuj ponownie albo zaloguj się e-mailem.",
 };
 
-export default function Login({ powrot = "/", bladGoogle }: { powrot?: string; bladGoogle?: string }) {
-  const [zakladka, setZakladka] = useState<Zakladka>("logowanie");
+export default function Login({
+  powrot = "/",
+  bladGoogle,
+  zakladkaStart = "logowanie",
+}: {
+  powrot?: string;
+  bladGoogle?: string;
+  zakladkaStart?: Zakladka;
+}) {
+  const [zakladka, setZakladka] = useState<Zakladka>(zakladkaStart);
   const [email, setEmail] = useState("");
   const [haslo, setHaslo] = useState("");
   const [blad, setBlad] = useState(bladGoogle ? (KOMUNIKATY_GOOGLE[bladGoogle] ?? KOMUNIKATY_GOOGLE.blad) : "");

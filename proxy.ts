@@ -36,7 +36,8 @@ export async function proxy(request: NextRequest) {
   const zalogowany = Boolean(data?.claims?.sub);
 
   const sciezka = request.nextUrl.pathname;
-  const publiczna = PUBLICZNE.some((p) => sciezka === p || sciezka.startsWith(`${p}/`));
+  // Lekcja 11: „/” bez logowania pokazuje stronę powitalną (tylko dokładnie „/”, nie jego podstrony).
+  const publiczna = sciezka === "/" || PUBLICZNE.some((p) => sciezka === p || sciezka.startsWith(`${p}/`));
   const api = sciezka.startsWith("/api/");
 
   if (!zalogowany && !publiczna && !api) {
@@ -61,5 +62,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Wszystko poza plikami statycznymi i obrazkami.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2)$).*)"],
 };

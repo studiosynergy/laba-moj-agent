@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Analiza from "@/components/Analiza";
+import { PRZYKLADOWE_PYTANIE } from "@/lib/produkt";
 import PrzelacznikTrybu from "@/components/PrzelacznikTrybu";
 import { DOZWOLONE_TYPY, MAX_OPIS_OBRAZU, MAX_ROZMIAR_B } from "@/lib/obrazy";
 import { DefaultChatTransport, getToolName, isToolUIPart, type UIMessage } from "ai";
@@ -387,6 +388,18 @@ export default function Chat({ poczatkowaRozmowa, poczatkoweWiadomosci, bladBazy
                     : "Cześć! Jak mam się do Ciebie zwracać? Napisz też, w czym mogę pomóc."}
                 </p>
               </div>
+            )}
+            {/* Lekcja 11: jeden gotowy przykład do kliknięcia w nowej rozmowie. */}
+            {messages.length === 0 && (
+              <button
+                type="button"
+                className="przyklad-pytania"
+                disabled={busy}
+                onClick={() => sendMessage({ text: PRZYKLADOWE_PYTANIE }, { body: { conversationId: rozmowaId } })}
+              >
+                <span>Przykład do kliknięcia</span>
+                {PRZYKLADOWE_PYTANIE}
+              </button>
             )}
 
             {pokazObrazy(0)}

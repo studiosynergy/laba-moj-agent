@@ -722,3 +722,22 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 .panel-bezpieczenstwa td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--ramka); vertical-align: top; overflow-wrap: anywhere; }
 .panel-bezpieczenstwa th { font-size: 12px; font-weight: 600; color: var(--tekst-2); }
 .panel-bezpieczenstwa tr:last-child td { border-bottom: none; }
+
+/* Lekcja 11: gotowy przykład w pustym czacie */
+.przyklad-pytania {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 4px 0 12px;
+  padding: 14px 16px;
+  border-radius: var(--promien);
+  border: 1px dashed var(--obwodka-pola);
+  background: var(--karta);
+  color: var(--tekst);
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+.przyklad-pytania span { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--link); margin-bottom: 4px; }
+.przyklad-pytania:hover:not(:disabled) { background: var(--drugi-hover-tlo); transform: translateY(-1px); }
+.przyklad-pytania:disabled { opacity: 0.6; cursor: default; }
