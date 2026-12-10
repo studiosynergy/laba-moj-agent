@@ -11,7 +11,8 @@ const etykieta = (klucz: string) => klucz.replace(/_/g, " ");
 export default function ProfilEdytor({ profil }: { profil: Profil | null }) {
   const router = useRouter();
   const [imie, setImie] = useState(profil?.name ?? "");
-  const [wartosci, setWartosci] = useState<Record<string, string>>(profil?.preferences ?? {});
+  // Tylko to, co osoba właśnie zmienia. Reszta pól pokazuje wartość z bazy, więc świeżo dodana preferencja nie jest pusta.
+  const [edycje, setEdycje] = useState<Record<string, string>>({});
   const [nowaNazwa, setNowaNazwa] = useState("");
   const [nowaWartosc, setNowaWartosc] = useState("");
   const [komunikat, setKomunikat] = useState<{ blad: boolean; tekst: string } | null>(null);
@@ -58,28 +59,31 @@ export default function ProfilEdytor({ profil }: { profil: Profil | null }) {
 
       <h2>Preferencje</h2>
       {preferencje.length === 0 && <p className="podtytul">Brak zapisanych preferencji.</p>}
-      {preferencje.map(([klucz]) => (
+      {preferencje.map(([klucz, zapisana]) => (
         <form
           key={klucz}
           className="pole-profilu"
           onSubmit={(e) => {
             e.preventDefault();
-            wyslij({ akcja: "ustaw", nazwa: klucz, wartosc: wartosci[klucz] ?? "" }, `Zapisano: ${etykieta(klucz)}.`);
+            wyslij({ akcja: "ustaw", nazwa: klucz, wartosc: edycje[klucz] ?? zapisana }, `Zapisano: ${etykieta(klucz)}.`);
           }}
         >
           <label htmlFor={`p-${klucz}`}>{etykieta(klucz)}</label>
           <input
             id={`p-${klucz}`}
-            value={wartosci[klucz] ?? ""}
+            value={edycje[klucz] ?? zapisana}
             maxLength={200}
-            onChange={(e) => setWartosci((w) => ({ ...w, [klucz]: e.target.value }))}
+            onChange={(e) => setEdycje((w) => ({ ...w, [klucz]: e.target.value }))}
           />
           <button type="submit" disabled={zajety}>Zapisz</button>
           <button
             type="button"
             className="drugi"
             disabled={zajety}
-            onClick={() => wyslij({ akcja: "usun", nazwa: klucz }, `Usunięto: ${etykieta(klucz)}.`)}
+            onClick={() => {
+              setEdycje(({ [klucz]: _usunieta, ...reszta }) => reszta);
+              wyslij({ akcja: "usun", nazwa: klucz }, `Usunięto: ${etykieta(klucz)}.`);
+            }}
           >
             Usuń
           </button>
@@ -91,6 +95,8 @@ export default function ProfilEdytor({ profil }: { profil: Profil | null }) {
         onSubmit={(e) => {
           e.preventDefault();
           if (!nowaNazwa.trim() || !nowaWartosc.trim()) return;
+          // Dodanie istniejącej nazwy zmienia jej wartość — pole ma wtedy pokazać nową, z bazy.
+          setEdycje({});
           wyslij({ akcja: "ustaw", nazwa: nowaNazwa, wartosc: nowaWartosc }, "Dodano do profilu.");
           setNowaNazwa("");
           setNowaWartosc("");
@@ -108,7 +114,7 @@ export default function ProfilEdytor({ profil }: { profil: Profil | null }) {
         onClick={() => {
           if (confirm("Wyczyścić cały profil? Agent zapomni Twoje imię i wszystkie preferencje.")) {
             setImie("");
-            setWartosci({});
+            setEdycje({});
             wyslij({ akcja: "wyczysc" }, "Profil wyczyszczony.");
           }
         }}
