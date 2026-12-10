@@ -50,7 +50,7 @@ export default function WykresyPanelu({ dni }: { dni: Dzien[] }) {
         <AreaChart data={dni} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--ramka)" />
           <XAxis dataKey="dzien" tickFormatter={krotko} {...os} />
-          <YAxis {...os} tickFormatter={(v: number) => liczba(v)} />
+          <YAxis {...os} width={72} tickFormatter={(v: number) => liczba(v)} />
           <Tooltip {...podpowiedz} />
           <Legend wrapperStyle={{ fontSize: 13 }} />
           <Area type="monotone" dataKey="wejscie" name="Wejściowe" stackId="t" stroke="var(--fiolet-d)" fill="var(--fiolet)" fillOpacity={0.35} />
