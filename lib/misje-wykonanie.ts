@@ -49,7 +49,12 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
   if (!apiKey || !nazwaModelu) return blad("dostawca");
   const openrouter = createOpenRouter({ apiKey });
   const model = openrouter.chat(nazwaModelu);
-  const modelZWyszukiwaniem = openrouter.chat(nazwaModelu, { plugins: [{ id: "web", max_results: 5, engine: "native" }] });
+  // Niski wysiłek: 11.12.2026 jedna misja zużyła 72 tys. tokenów, w tym równo 2000 na odpowiedź (ówczesny limit),
+  // i wróciła bez źródeł — najpewniej limit skończył się, zanim model napisał notatki.
+  const modelZWyszukiwaniem = openrouter.chat(nazwaModelu, {
+    plugins: [{ id: "web", max_results: 5, engine: "native" }],
+    reasoning: { effort: "low" },
+  });
   const sygnal = AbortSignal.timeout(LIMIT_CZASU_MS);
   const wejscie = daneJakoTekst(m, dane);
 
@@ -73,7 +78,7 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
             instructions: m.instrukcjaWyszukiwania,
             prompt: `<dane_z_formularza>\n${z}\n</dane_z_formularza>`,
             stopWhen: isStepCount(LIMIT_KROKOW),
-            maxOutputTokens: 2000,
+            maxOutputTokens: 4000,
             abortSignal: sygnal,
           }),
         ),
@@ -82,6 +87,9 @@ export async function wykonajMisje(m: DefinicjaMisji, dane: Record<string, strin
       zrodla = prawdziweZrodla(wyniki.flatMap((w) => [...w.sources, ...w.steps.flatMap((s) => s.sources)]));
       // Bez stron z wyszukiwania nie piszemy raportu „z pamięci” — mówimy to wprost.
       if (zrodla.length === 0) {
+        // Ucięta odpowiedź to nie to samo co „nic nie znaleziono” — mówimy prawdziwy powód.
+        const przerwane = wyniki.map((w) => kodPowoduZakonczenia(w.finishReason)).find((k) => k !== null);
+        if (przerwane) return blad(przerwane);
         return {
           ok: true,
           brakWynikow: true,
