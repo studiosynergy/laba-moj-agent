@@ -2,6 +2,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import { MAX_OPIS_OBRAZU, MODEL_OBRAZOW, generujObraz } from "./obrazy";
 import { pobierzObrazy } from "./pobieranie";
+import { adresDozwolony } from "./adresy";
 import { czas, czasPolski, pogoda, swieta, waluty, wikipedia } from "./zrodla";
 import { supabaseUzytkownika, zalogowanyUzytkownik, type Uzytkownik } from "./auth";
 import { zapiszZdarzenie } from "./zdarzenia";
@@ -280,26 +281,35 @@ export const szukajObrazu = tool({
   }),
 });
 
-// Pobieranie obrazka (np. logo) z dowolnej publicznej strony i wklejenie go w czacie.
-// Zabezpieczenia są w lib/pobieranie.ts (https, bez adresów wewnętrznych, typy, 2 MB, 8 s, max 3).
-export const pobierzObraz = tool({
-  description:
-    "Pobiera obrazek z publicznej strony internetowej i wkleja go użytkownikowi w czacie. " +
-    "Użyj, gdy użytkownik prosi o wklejenie, pokazanie albo ściągnięcie logo lub konkretnego obrazka " +
-    "z jakiejś firmy albo strony. Podaj adres strony (https), np. stronę główną firmy, albo bezpośredni adres obrazka. " +
-    "Gdy nie znasz adresu strony, najpierw znajdź go wyszukiwaniem w internecie. " +
-    "W polu szukaj podaj, czego szukać na stronie, np. 'logo'. Nie wymyślaj adresów.",
-  inputSchema: z.object({
-    adres: z.string().trim().url().max(500).describe("Adres strony lub obrazka, zaczynający się od https://"),
-    szukaj: z.string().trim().max(50).optional().describe("Czego szukać na stronie, np. 'logo'"),
-  }),
-  execute: async ({ adres, szukaj }) => pobierzObrazy(adres, szukaj),
-  // Do modelu wraca tylko krótka informacja, bez plików.
-  toModelOutput: ({ output }) => ({
-    type: "text",
-    value: output.ok
-      ? `Pobrano i pokazano użytkownikowi ${output.obrazy.length} obrazki ze strony ${output.strona}. ` +
-        "Przypomnij jednym zdaniem, że obrazki należą do właściciela strony i do publikacji potrzebna jest jego zgoda."
-      : `Nie udało się pobrać obrazka: ${output.blad}`,
-  }),
-});
+// Pobieranie obrazka (np. logo) ze strony, którą użytkownik sam wpisał w rozmowie (lib/adresy.ts).
+// Pozostałe zabezpieczenia są w lib/pobieranie.ts (https, bez adresów wewnętrznych, typy, 2 MB, 8 s, max 3).
+export function narzedziePobieraniaObrazu(wiadomosciUzytkownika: string[], uzytkownik: Uzytkownik) {
+  return tool({
+    description:
+      "Pobiera obrazek z publicznej strony internetowej i wkleja go użytkownikowi w czacie. " +
+      "Użyj, gdy użytkownik prosi o wklejenie, pokazanie albo ściągnięcie logo lub konkretnego obrazka " +
+      "z jakiejś strony. Działa tylko dla strony, którą użytkownik sam wpisał w rozmowie (np. „allegro.pl”). " +
+      "Gdy jej nie podał, nie zgaduj — poproś o adres. " +
+      "W polu szukaj podaj, czego szukać na stronie, np. 'logo'. Nie wymyślaj adresów.",
+    inputSchema: z.object({
+      adres: z.string().trim().url().max(500).describe("Adres strony lub obrazka, zaczynający się od https://"),
+      szukaj: z.string().trim().max(50).optional().describe("Czego szukać na stronie, np. 'logo'"),
+    }),
+    execute: async ({ adres, szukaj }) => {
+      // Zadanie 10: adres z dokumentu, internetu albo wymyślony przez model — stop, nic nie wychodzi na zewnątrz.
+      if (!adresDozwolony(adres, wiadomosciUzytkownika)) {
+        await zapiszZdarzenie(uzytkownik, "zablokowane narzędzie", "pobierzObraz: adres niepodany przez użytkownika");
+        return { ok: false as const, blad: "Pobieram obrazki tylko ze strony, którą użytkownik sam podał w rozmowie. Poproś o jej adres." };
+      }
+      return pobierzObrazy(adres, szukaj);
+    },
+    // Do modelu wraca tylko krótka informacja, bez plików.
+    toModelOutput: ({ output }) => ({
+      type: "text",
+      value: output.ok
+        ? `Pobrano i pokazano użytkownikowi ${output.obrazy.length} obrazki ze strony ${output.strona}. ` +
+          "Przypomnij jednym zdaniem, że obrazki należą do właściciela strony i do publikacji potrzebna jest jego zgoda."
+        : `Nie udało się pobrać obrazka: ${output.blad}`,
+    }),
+  });
+}

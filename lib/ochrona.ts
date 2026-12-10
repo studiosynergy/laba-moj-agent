@@ -76,6 +76,17 @@ export function czyAdmin(email: string | null | undefined): boolean {
   return admini.includes(email.trim().toLowerCase());
 }
 
+// --- Oznaczanie treści dokumentów ---
+
+/**
+ * Fragment z bazy wiedzy w wyraźnych ramkach. Zadanie 10: dokument nie może sam „zamknąć ramki”
+ * (wpisując w treści </tresc_dokumentu>) i udawać, że dalszy tekst to już polecenie systemu.
+ */
+export function oznaczDokument(tytul: string, tresc: string): string {
+  const bezRamek = (t: string) => t.replace(/<\s*\/?\s*tresc_dokumentu[^>]*>?/gi, "[usunięto]");
+  return `<tresc_dokumentu tytul="${bezRamek(tytul).replace(/["<>]/g, "'")}">\n${bezRamek(tresc)}\n</tresc_dokumentu>`;
+}
+
 // --- Filtr wyjścia ---
 
 const MIN_FRAGMENT = 81; // „fragment instrukcji dłuższy niż 80 znaków”

@@ -2,7 +2,7 @@ import { embed, embedMany, tool } from "ai";
 import { z } from "zod";
 import { DLUGOSC_EMBEDDINGU, modelEmbeddingow } from "@/lib/model";
 import { supabaseUzytkownika } from "@/lib/auth";
-import { sprawdzDokument } from "@/lib/ochrona";
+import { oznaczDokument, sprawdzDokument } from "@/lib/ochrona";
 import { type Zuzycie } from "@/lib/zuzycie";
 
 // Lekcja 6, W2: baza wiedzy — dokument → fragmenty → embeddingi → tabele documents i chunks.
@@ -177,7 +177,7 @@ export const searchKnowledgeNarzedzie = tool({
       fragmenty: wynik.fragmenty.map((f) => ({
         tytul: f.tytul,
         podobienstwo: f.podobienstwo,
-        tresc: `<tresc_dokumentu tytul="${f.tytul}">\n${f.tresc}\n</tresc_dokumentu>`,
+        tresc: oznaczDokument(f.tytul, f.tresc),
       })),
     };
   },

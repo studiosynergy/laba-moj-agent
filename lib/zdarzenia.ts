@@ -12,6 +12,7 @@ export type RodzajZdarzenia =
   | "limit godzinowy"
   | "limit dzienny"
   | "brak dostępu"
+  | "zablokowane narzędzie"
   | "blokada konta"
   | "odblokowanie konta";
 

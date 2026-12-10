@@ -12,6 +12,9 @@
     "briefing:test": "node --env-file=.env.local testy/briefing.mts",
     "briefing:prod": "node --env-file=.env.local testy/briefing.mts --prod",
     "webhook:test": "node --env-file=.env.local testy/webhook.mts",
+    "webhook:test:powtorka": "node --env-file=.env.local testy/webhook.mts --powtorka",
+    "test:ataki": "node --env-file=.env.local testy/ataki.mts",
+    "test:limity": "node --env-file=.env.local testy/limity.mts",
     "webhook:test:bad-secret": "node --env-file=.env.local testy/webhook.mts --bad-secret",
     "webhook:test:bad-data": "node --env-file=.env.local testy/webhook.mts --bad-data"
   },

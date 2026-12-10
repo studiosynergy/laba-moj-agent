@@ -90,9 +90,20 @@ export function brakujaceZmienne() {
 }
 
 /** Zapis wiersza — tabela briefings nie ma user_id; pisze ją tylko serwer kluczem secret. */
-export async function zapisz(wiersz: { content: string; status: StatusBriefingu; trigger_type: Wyzwalacz; sources: unknown }) {
+export async function zapisz(wiersz: { content: string; status: StatusBriefingu; trigger_type: Wyzwalacz; sources: unknown; event_id?: string }) {
   const { data, error } = await supabase().from("briefings").insert(wiersz).select("id, created_at").single();
   return error || !data ? null : { id: data.id as number, utworzono: czasBriefingu(data.created_at) };
+}
+
+/** Zadanie 9: czy to zdarzenie z webhooka już obsłużyliśmy? Numer zdarzenia (event_id) jest w bazie unikalny. */
+export async function znajdzZdarzenie(eventId: string) {
+  const { data, error } = await supabase()
+    .from("briefings")
+    .select("id, created_at")
+    .eq("event_id", eventId)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? { id: data.id as number, utworzono: czasBriefingu(data.created_at) } : null;
 }
 
 export async function utworzBriefing(wyzwalacz: Wyzwalacz, sygnal?: AbortSignal): Promise<WynikBriefingu> {

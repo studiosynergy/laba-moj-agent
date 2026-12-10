@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import {
   convertToModelMessages,
@@ -15,8 +16,8 @@ import {
   kalkulator,
   narzedzieDiagnostyki,
   narzedzieObrazu,
+  narzedziePobieraniaObrazu,
   notatki,
-  pobierzObraz,
   pogodaNarzedzie,
   swietaNarzedzie,
   szukajObrazu,
@@ -192,7 +193,11 @@ export async function POST(req: Request) {
     diagnostyka: narzedzieDiagnostyki({ model, narzedzia: () => nazwyNarzedzi, limitKrokow: LIMIT_KROKOW }),
     generujObraz: narzedzieObrazu(apiKey, uzytkownik),
     szukajObrazu,
-    pobierzObraz,
+    // Zadanie 10: tylko ze stron, które użytkownik sam wpisał (lib/adresy.ts).
+    pobierzObraz: narzedziePobieraniaObrazu(
+      messages.filter((m) => m.role === "user").map(tekstWiadomosci),
+      uzytkownik,
+    ),
     // Lekcja 5, W3: zapis faktów o użytkowniku do user_profiles (granice w lib/profil.ts).
     zapiszProfil: zapiszProfilNarzedzie,
     // Lekcja 6, W3: wyszukiwanie w bazie wiedzy (tylko odczyt, granice w lib/wiedza.ts).
@@ -200,7 +205,8 @@ export async function POST(req: Request) {
   }, stan);
   nazwyNarzedzi.push(...Object.keys(tools));
 
-  // Lekcja 10, W3: łączne zużycie ze wszystkich kroków (totalUsage z części „finish”) zapisujemy po odpowiedzi.
+  // Lekcja 10, W3: tokeny zapisujemy po KAŻDYM kroku (onStepEnd), a nie dopiero po całej odpowiedzi.
+  // Dzięki temu przerwana rozmowa też liczy się do limitu dziennego.
   const zuzycie = noweZuzycie();
   let zatrzymanie: string | null = null;
   let liczbaKrokow = 0;
@@ -213,7 +219,12 @@ export async function POST(req: Request) {
     tools,
     stopWhen: isStepCount(LIMIT_KROKOW),
     // Twardy limit czasu całego zadania: po 60 s przerywamy, nawet w trakcie kroku.
-    abortSignal: AbortSignal.any([req.signal, AbortSignal.timeout(LIMIT_CZASU_ZADANIA_MS)]),
+    // Zamknięcie karty NIE przerywa modelu (celowo): inaczej rozłączając się, można by omijać licznik tokenów.
+    abortSignal: AbortSignal.timeout(LIMIT_CZASU_ZADANIA_MS),
+    onStepEnd: async ({ usage, response }) => {
+      dodajZuzycie(zuzycie, usage, response.modelId);
+      await zapiszZuzycie(limit.id, zuzycie);
+    },
     // Pętla ReAct: przed każdym krokiem sprawdzamy hamulce (kroki, wywołania narzędzi, czas).
     // Gdy któryś zadziała, wyłączamy narzędzia i każemy podsumować — zamiast pustej odpowiedzi.
     prepareStep: async ({ stepNumber, steps }) => {
@@ -223,6 +234,11 @@ export async function POST(req: Request) {
       zatrzymanie = powod;
       return { toolChoice: "none", instructions: instrukcje + instrukcjaPodsumowania(powod) };
     },
+  });
+
+  // Vercel ma poczekać na koniec odpowiedzi i zapis tokenów, nawet gdy przeglądarka się rozłączy.
+  after(async () => {
+    await result.consumeStream({ onError: () => {} }); // błąd obsługuje już onError niżej
   });
 
   return createUIMessageStreamResponse({
@@ -238,19 +254,16 @@ export async function POST(req: Request) {
         if (part.type === "start") return { createdAt: Date.now(), conversationId };
         if (part.type === "finish-step") {
           liczbaKrokow += 1;
-          zuzycie.model = part.response.modelId;
           return { model: part.response.modelId, kroki: liczbaKrokow };
         }
         if (part.type === "tool-call") liczbaWywolan += 1;
         if (part.type === "finish") {
-          dodajZuzycie(zuzycie, part.totalUsage);
           return { kroki: liczbaKrokow, wywolania: liczbaWywolan, czasMs: Date.now() - stan.start, zatrzymanie };
         }
         return undefined;
       },
       // Zapis po zakończeniu odpowiedzi (nie każdy kawałek streamingu): pytanie + gotowa odpowiedź, raz.
       onEnd: async ({ responseMessage }) => {
-        await zapiszZuzycie(limit.id, zuzycie);
         try {
           await zapiszWymiane(conversationId, tekstUzytkownika, tekstWiadomosci(responseMessage), bazaUzytkownika);
         } catch (error) {
