@@ -107,7 +107,8 @@ const ENDPOINTY = [
   { metoda: "GET", sciezka: "/api/dashboard/miasta", json: false },
 ] as const;
 
-const STRONY = ["/", "/history", "/profile", "/upload", "/dashboard"];
+// „/” jest od lekcji 11 publiczną stroną powitalną i ma osobny test niżej.
+const STRONY = ["/history", "/profile", "/upload", "/dashboard", "/misje", "/email-triage", "/briefings", "/admin/dashboard", "/admin/security", "/admin/users"];
 
 type Endpoint = (typeof ENDPOINTY)[number];
 
@@ -232,14 +233,28 @@ test("strony z podrobionym ciasteczkiem → przekierowanie na /login", opcje, as
   }
 });
 
+// Lekcja 11: „/” bez ważnej sesji pokazuje stronę powitalną — nigdy czat ani dane.
+async function oczekujPowitania(odp: Response, opis: string) {
+  const html = await odp.text();
+  assert.equal(odp.status, 200, `${opis}: oczekiwano 200, jest ${odp.status}`);
+  assert.match(html, /Twoja strona odpowiada klientom/, `${opis}: to nie jest strona powitalna`);
+  assert.doesNotMatch(html, /placeholder="Napisz wiadomość|Nowa rozmowa|>Wyloguj</, `${opis}: widać czat zalogowanej osoby`);
+  sprawdzCiasteczka(odp);
+}
+
+test("strona główna bez ważnej sesji → strona powitalna, nie czat", opcje, async (t) => {
+  await t.test("bez ciasteczek", async () => oczekujPowitania(await zapytanie("/"), "/"));
+  for (const [opis, cookie] of Object.entries({ ...PODROBIONE, ...STARE })) {
+    await t.test(opis, async () => oczekujPowitania(await zapytanie("/", { headers: { cookie } }), `/ (${opis})`));
+  }
+  await t.test("obcy adres w parametrze next", async () => oczekujPowitania(await zapytanie("/?next=https://evil.example"), "/?next=…"));
+  await t.test("numer rozmowy bez sesji → logowanie", async () => oczekujLogin(await zapytanie("/?rozmowa=5"), "/?rozmowa=5", null));
+});
+
 test("przekierowanie na /login zapamiętuje tylko ścieżkę wewnątrz aplikacji", opcje, async () => {
-  // Strona główna: nie ma czego zapamiętywać.
-  await oczekujLogin(await zapytanie("/"), "/", null);
   // Chroniona strona: wracamy na nią po zalogowaniu.
   await oczekujLogin(await zapytanie("/upload"), "/upload", "/upload");
-  await oczekujLogin(await zapytanie("/?rozmowa=5"), "/?rozmowa=5", "/?rozmowa=5");
   // Obce adresy w parametrach zostają tylko tekstem wewnątrz ścieżki — nigdy celem powrotu.
-  await oczekujLogin(await zapytanie("/?next=https://evil.example"), "/?next=…");
   await oczekujLogin(await zapytanie("/history?redirect=//evil.example&returnTo=https://evil.example"), "/history?redirect=…");
 });
 

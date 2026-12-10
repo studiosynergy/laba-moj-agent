@@ -669,6 +669,17 @@ h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 500; letter-spa
 /* Lekcja 8, W2: misje — lista do wyboru, formularz i wynik w sekcjach */
 .misje-lista { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .misja-wybor { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; max-width: 320px; padding: 10px 14px; border-radius: 12px; }
+/* Zadanie 12: te przyciski nie miały własnych reguł i wyglądały jak domyślne w przeglądarce. */
+.triage-form button, .triage-karta button, .misja-kopiuj {
+  font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--akcent); background: var(--akcent); color: var(--akcent-tekst);
+}
+.triage-karta button, .misja-kopiuj { padding: 7px 14px; font-size: 14px; background: var(--karta); color: var(--tekst); border-color: var(--ramka); }
+.triage-form button:hover:not(:disabled) { background: var(--akcent-ciemny); border-color: var(--akcent-ciemny); }
+.triage-karta button:hover, .misja-kopiuj:hover { border-color: var(--tekst); }
+.triage-form button:disabled { opacity: 0.45; cursor: not-allowed; }
+.misja-wybor { font: inherit; color: var(--tekst); background: var(--karta); border: 1px solid var(--ramka); cursor: pointer; }
+.misja-wybor:hover { border-color: var(--tekst); }
 .misja-wybor span { font-size: 13px; font-weight: 400; opacity: 0.85; }
 .misja-wybor.aktywna { outline: 2px solid var(--szalwia-d); }
 .misja-form { align-items: stretch; }
