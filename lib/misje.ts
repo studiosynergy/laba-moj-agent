@@ -185,6 +185,8 @@ Pola:
   firma = numer 1, 2 albo 3; warunek = dokończenie zdania „najlepszy wybór, jeśli zależy Ci na…”, w miejscowniku (na czym?), np. „najniższej cenie”, „integracji z KSeF”, „danych przechowywanych w UE”;
   uzasadnienie = jedno zdanie, które wskazuje konkretne komórki tabeli. Używaj nazw firm, nie numerów.
   Gdy w tabeli jest dużo „${BRAK}” albo dane nie pozwalają uczciwie wybrać, ustaw firma = null, warunek = "" i w uzasadnieniu napisz, czego brakuje.
+  Gdy tabela jest pełna albo prawie pełna, ZAWSZE wskaż jedną firmę. Różne waluty, drobne niepewności i zbliżone wyniki to nie powód do odmowy:
+  wybierz firmę, a zastrzeżenie (np. „ceny w różnych walutach, przelicz przed decyzją”) dopisz na końcu uzasadnienia.
 Nie pisz słowa „notatki” — czytelnik ich nie widzi. Nie wpisuj adresów stron — źródła dołącza aplikacja.`,
   schemat: porownanieSchemat,
   naSekcje: (w, dane) => {
@@ -211,7 +213,9 @@ Nie pisz słowa „notatki” — czytelnik ich nie widzi. Nie wpisuj adresów s
     const r = w.rekomendacja;
     const rekomendacja =
       braki * 2 > komorki.length || r.firma === null || !r.warunek.trim()
-        ? `Nie ma podstaw do rekomendacji: w tabeli brakuje ${braki} z ${komorki.length} informacji. ${r.uzasadnienie}`
+        ? braki > 0
+          ? `Nie ma podstaw do rekomendacji: w tabeli brakuje ${braki} z ${komorki.length} informacji. ${r.uzasadnienie}`
+          : `Agent nie wskazał jednej firmy. ${r.uzasadnienie}`
         : `${firmy[r.firma - 1]} — najlepszy wybór, jeśli zależy Ci na ${r.warunek.trim().replace(/[.]$/, "")}. ${r.uzasadnienie}`;
     const dlaKogo = dane.dlaKogo?.trim();
     return [
