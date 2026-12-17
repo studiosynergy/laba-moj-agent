@@ -159,7 +159,7 @@ function Zrodla({ message }: { message: UIMessage }) {
           </li>
         ))}
       </ul>
-      <small>pobrano: {pobrano}</small>
+      <small>pobrano: {pobrano} (czas polski)</small>
     </div>
   );
 }

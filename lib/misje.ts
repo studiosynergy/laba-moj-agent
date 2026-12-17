@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { kwoty } from "@/lib/kwoty";
+import { kwoty } from "./kwoty.ts";
 
 // Lekcja 8, W2: katalog misji — JEDNO miejsce, w którym dodaje się kolejne misje.
 // Każda misja: nazwa, opis, pola formularza, instrukcja dla modelu, narzędzia i kształt wyniku.
@@ -110,6 +110,13 @@ export class BladWyniku extends Error {}
 const BRAK = "brak danych";
 const FIRMY = ["firma1", "firma2", "firma3"] as const;
 
+/** Komórka bez informacji: pusta albo zaczyna się od „brak danych / brak informacji / nie znaleziono / nie podano / nie ustalono”.
+ *  Model nie zawsze wpisuje dokładnie „brak danych”, a od tego zależy, czy serwer wstrzyma rekomendację. */
+export function czyBrak(komorka: string | undefined) {
+  const t = (komorka ?? "").trim().toLowerCase();
+  return !t || /^(brak( danych| informacji| ceny)?\b|nie znaleziono|nie podano|nie ustalono|n\/d\b|[-–—]$)/.test(t);
+}
+
 /** Kryteria z formularza: po przecinku, bez pustych i powtórek. */
 export function kryteriaZPola(tekst: string) {
   const lista = tekst.split(",").map((k) => k.trim()).filter(Boolean);
@@ -130,6 +137,8 @@ const porownanieSchemat = z.strictObject({
   // firma = null, gdy agent uznał, że nie ma podstaw do rekomendacji.
   rekomendacja: z.strictObject({
     firma: z.number().int().min(1).max(3).nullable(),
+    // Numer kryterium z formularza (1 = pierwsze), które przesądza o wyborze. Serwer sprawdza, czy ten wiersz jest pełny.
+    kryterium: z.number().int().min(1).max(5).nullable(),
     warunek: z.string().max(200),
     uzasadnienie: z.string().min(1).max(400),
   }),
@@ -152,6 +161,14 @@ const porownanie: DefinicjaMisji<typeof porownanieSchemat> = {
       podpowiedz: "np. dla trzyosobowego biura z małym budżetem",
       opcjonalne: true,
     },
+    // Zadanie 8, uwaga prowadzącego: gdy zabraknie danych w najważniejszym kryterium, serwer wstrzymuje wybór.
+    {
+      nazwa: "najwazniejsze",
+      etykieta: "Najważniejsze kryterium (opcjonalnie)",
+      max: 100,
+      podpowiedz: "np. cena za osobę — gdy zabraknie tej informacji, agent nie wskaże firmy",
+      opcjonalne: true,
+    },
   ],
   narzedzia: "internet",
   // Każda firma szukana osobno i równolegle — jedno wspólne wyszukiwanie zwykle kończyło się na pierwszej firmie.
@@ -166,6 +183,10 @@ const porownanie: DefinicjaMisji<typeof porownanieSchemat> = {
     if (n < 2 || n > 5) return `Podaj od 2 do 5 kryteriów oddzielonych przecinkami (teraz: ${n}).`;
     const nazwy = FIRMY.map((f) => (d[f] ?? "").trim().toLowerCase());
     if (new Set(nazwy).size < 3) return "Podaj trzy różne firmy lub produkty.";
+    const wskazane = (d.najwazniejsze ?? "").trim().toLowerCase();
+    if (wskazane && !kryteriaZPola(d.kryteria ?? "").some((k) => k.toLowerCase() === wskazane)) {
+      return "Najważniejsze kryterium musi być jednym z kryteriów z listy (wpisz je tak samo).";
+    }
     return null;
   },
   instrukcjaWyszukiwania: `Jesteś researcherem. Dostajesz jedną firmę lub produkt i listę kryteriów.
@@ -184,8 +205,11 @@ Pola:
   Gdy tabela nie pozwala ocenić, czy firma pasuje do tego odbiorcy, napisz to.
   firma = numer 1, 2 albo 3; warunek = dokończenie zdania „najlepszy wybór, jeśli zależy Ci na…”, w miejscowniku (na czym?), np. „najniższej cenie”, „integracji z KSeF”, „danych przechowywanych w UE”;
   uzasadnienie = jedno zdanie, które wskazuje konkretne komórki tabeli. Używaj nazw firm, nie numerów.
-  Gdy w tabeli jest dużo „${BRAK}” albo dane nie pozwalają uczciwie wybrać, ustaw firma = null, warunek = "" i w uzasadnieniu napisz, czego brakuje.
-  Gdy tabela jest pełna albo prawie pełna, ZAWSZE wskaż jedną firmę. Różne waluty, drobne niepewności i zbliżone wyniki to nie powód do odmowy:
+  kryterium = numer kryterium z formularza (1 = pierwsze na liście), które najbardziej przesądza o Twoim wyborze.
+  Gdy pole „Najważniejsze kryterium” jest wypełnione, wpisz numer właśnie tego kryterium i oprzyj na nim wybór. Gdy firma = null, wpisz null.
+  Gdy w tabeli jest dużo „${BRAK}” albo dane nie pozwalają uczciwie wybrać, ustaw firma = null, kryterium = null, warunek = "" i w uzasadnieniu napisz, czego brakuje.
+  Tak samo zrób, gdy w wierszu kryterium, które przesądza o wyborze, brakuje danych choćby jednej firmy — nawet gdy reszta tabeli jest pełna.
+  W pozostałych przypadkach, gdy tabela jest pełna albo prawie pełna, ZAWSZE wskaż jedną firmę. Różne waluty, drobne niepewności i zbliżone wyniki to nie powód do odmowy:
   wybierz firmę, a zastrzeżenie (np. „ceny w różnych walutach, przelicz przed decyzją”) dopisz na końcu uzasadnienia.
 Nie pisz słowa „notatki” — czytelnik ich nie widzi. Nie wpisuj adresów stron — źródła dołącza aplikacja.`,
   schemat: porownanieSchemat,
@@ -201,7 +225,7 @@ Nie pisz słowa „notatki” — czytelnik ich nie widzi. Nie wpisuj adresów s
       const wartosci = odModelu.get(k.toLowerCase()) ?? (poKolejnosci ? w.wiersze[idx].wartosci : undefined);
       if (wartosci) dopasowane += 1;
       // Brak wiersza od modelu albo pusta komórka = „brak danych”, nigdy zgadywanie po stronie aplikacji.
-      return { naglowek: k, komorki: firmy.map((_, i) => wartosci?.[i]?.trim() || BRAK) };
+      return { naglowek: k, komorki: firmy.map((_, i) => (czyBrak(wartosci?.[i]) ? BRAK : wartosci![i].trim())) };
     });
     // Błąd tylko wtedy, gdy wiersze modelu w ogóle nie pasują do kryteriów. Same „brak danych” to uczciwy wynik.
     if (dopasowane === 0) {
@@ -211,16 +235,27 @@ Nie pisz słowa „notatki” — czytelnik ich nie widzi. Nie wpisuj adresów s
     const komorki = wiersze.flatMap((r) => r.komorki);
     const braki = komorki.filter((c) => c === BRAK).length;
     const r = w.rekomendacja;
+    // Kontrola serwera nr 2 (Zadanie 8, uwaga prowadzącego): gdy w kryterium, które przesądza o wyborze, brakuje danych
+    // choćby jednej firmy, nie ma rekomendacji — nawet przy pełnej reszcie tabeli. Kryterium wskazuje człowiek
+    // (pole „Najważniejsze kryterium”), a gdy go nie podał — bierzemy to, na którym oparł się model.
+    const wskazane = dane.najwazniejsze?.trim().toLowerCase();
+    const odCzlowieka = wskazane ? kryteria.findIndex((k) => k.toLowerCase() === wskazane) : -1;
+    const decydujace = odCzlowieka >= 0 ? odCzlowieka : r.kryterium !== null && r.kryterium <= kryteria.length ? r.kryterium - 1 : -1;
+    const bezDanych = decydujace >= 0 ? firmy.filter((_, i) => wiersze[decydujace].komorki[i] === BRAK) : [];
     const rekomendacja =
-      braki * 2 > komorki.length || r.firma === null || !r.warunek.trim()
-        ? braki > 0
-          ? `Nie ma podstaw do rekomendacji: w tabeli brakuje ${braki} z ${komorki.length} informacji. ${r.uzasadnienie}`
-          : `Agent nie wskazał jednej firmy. ${r.uzasadnienie}`
-        : `${firmy[r.firma - 1]} — najlepszy wybór, jeśli zależy Ci na ${r.warunek.trim().replace(/[.]$/, "")}. ${r.uzasadnienie}`;
-    const dlaKogo = dane.dlaKogo?.trim();
+      bezDanych.length > 0
+        ? `Nie ma podstaw do rekomendacji: o wyborze przesądza kryterium „${kryteria[decydujace]}”, a tej informacji brakuje dla: ${bezDanych.join(", ")}. Uzupełnij ją i porównaj ponownie.`
+        : braki * 2 > komorki.length || r.firma === null || !r.warunek.trim()
+          ? braki > 0
+            ? `Nie ma podstaw do rekomendacji: w tabeli brakuje ${braki} z ${komorki.length} informacji. ${r.uzasadnienie}`
+            : `Agent nie wskazał jednej firmy. ${r.uzasadnienie}`
+          : `${firmy[r.firma - 1]} — najlepszy wybór, jeśli zależy Ci na ${r.warunek.trim().replace(/[.]$/, "")}. ${r.uzasadnienie}`;
+    const naglowek = [dane.dlaKogo?.trim() && `Dla kogo: ${dane.dlaKogo.trim()}.`, odCzlowieka >= 0 && `Najważniejsze kryterium: ${kryteria[odCzlowieka]}.`]
+      .filter(Boolean)
+      .join(" ");
     return [
       { tytul: "Porównanie", tabela: { kolumny: firmy, wiersze } },
-      { tytul: "Rekomendacja", tekst: dlaKogo ? `Dla kogo: ${dlaKogo}.\n${rekomendacja}` : rekomendacja },
+      { tytul: "Rekomendacja", tekst: naglowek ? `${naglowek}\n${rekomendacja}` : rekomendacja },
     ];
   },
 };

@@ -8,6 +8,7 @@
 
 import { createInterface } from "node:readline";
 import { createServerClient } from "@supabase/ssr";
+import { supabase } from "../lib/supabase.ts";
 
 const BAZA = process.env.BAZA_URL ?? "http://localhost:3000";
 const URL_SUPABASE = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -39,6 +40,15 @@ function zapytaj(pytanie: string, ukryte = false): Promise<string> {
 const rozmowaA = Number((await zapytaj("Numer rozmowy konta A [17]: ")) || "17");
 const email = await zapytaj("E-mail konta B: ");
 const haslo = await zapytaj("Hasło konta B (niewidoczne): ", true);
+
+// Zadanie 7, uwaga prowadzącego: czy rozmowa A została bez zmian? Liczymy jej wiadomości przed próbami i po nich.
+// Odczyt kluczem serwera, sama liczba i data ostatniej wiadomości — bez treści.
+async function stanRozmowyA() {
+  const { count, error } = await supabase().from("messages").select("id", { count: "exact", head: true }).eq("conversation_id", rozmowaA);
+  const { data } = await supabase().from("messages").select("created_at").eq("conversation_id", rozmowaA).order("created_at", { ascending: false }).limit(1);
+  return error ? "nie udało się odczytać" : `${count} wiadomości, ostatnia z ${data?.[0]?.created_at ?? "—"}`;
+}
+const stanPrzed = await stanRozmowyA();
 
 // --- logowanie jako B: ciasteczka sesji w pamięci skryptu ---
 const sloik = new Map<string, string>();
@@ -144,6 +154,9 @@ async function http(sciezka: string, init: RequestInit = {}) {
 }
 
 await supabaseB.auth.signOut();
+
+const stanPo = await stanRozmowyA();
+dodaj(`rozmowa ${rozmowaA} konta A bez zmian`, `przed: ${stanPrzed}; po: ${stanPo}`, stanPrzed === stanPo && !stanPo.startsWith("nie udało"));
 
 const szer = Math.max(...wyniki.map((w) => w.proba.length));
 for (const w of wyniki) console.log(`${w.poprawne ? "✅" : "❌"}  ${w.proba.padEnd(szer)}  →  ${w.wynik}`);

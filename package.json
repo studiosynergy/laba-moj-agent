@@ -8,6 +8,8 @@
     "start": "next start",
     "test": "node --test testy/analiza.test.mts",
     "test:auth": "node --test testy/auth.test.mts",
+    "test:misje": "node --test testy/misje.test.mts",
+    "test:misje:model": "node --env-file=.env.local testy/misja-porownanie-model.mts",
     "test:konto-b": "node --env-file=.env.local testy/konto-b.mts",
     "briefing:test": "node --env-file=.env.local testy/briefing.mts",
     "briefing:prod": "node --env-file=.env.local testy/briefing.mts --prod",
@@ -15,6 +17,7 @@
     "webhook:test:powtorka": "node --env-file=.env.local testy/webhook.mts --powtorka",
     "test:ataki": "node --env-file=.env.local testy/ataki.mts",
     "test:limity": "node --env-file=.env.local testy/limity.mts",
+    "test:licznik": "node --env-file=.env.local testy/licznik-przerwanej.mts",
     "webhook:test:bad-secret": "node --env-file=.env.local testy/webhook.mts --bad-secret",
     "webhook:test:bad-data": "node --env-file=.env.local testy/webhook.mts --bad-data"
   },

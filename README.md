@@ -69,13 +69,16 @@ Potrzebne: Node.js 22.18 lub nowszy, konto Supabase, klucz OpenRouter.
 |---|---|
 | `npm test` | walidacja JSON-a (bez modelu) |
 | `npm run test:auth` | 303 próby wejścia bez ważnej sesji (wymaga `npm run dev`) |
+| `npm run test:misje` | porównanie firm: bez danych w najważniejszym kryterium nie ma rekomendacji (bez modelu) |
+| `npm run test:misje:model` | to samo z prawdziwym modelem i stałymi notatkami (zużywa tokeny) |
 | `npm run test:limity` | limit 50 wywołań na godzinę i 10 000 tokenów dziennie |
+| `npm run test:licznik` | licznik tokenów zgadza się z sumą kroków przerwanej rozmowy (zużywa tokeny) |
 | `npm run test:ataki` | trzy ataki na czterech modelach (zużywa tokeny) |
-| `npm run test:konto-b` | konto B nie widzi danych konta A (pyta o hasło) |
+| `npm run test:konto-b` | konto B nie widzi danych konta A, a rozmowa A zostaje bez zmian (pyta o hasło) |
 | `npm run webhook:test:powtorka` | powtórzone zdarzenie nie daje drugiego wpisu |
 | `npm run webhook:test:bad-secret`, `…:bad-data` | odmowa 401 i 400 |
 
-Wyniki: `testy/zadania-9-11-dowody.md`, `testy/lekcja-2-wyniki.md`, `AUDYT_BEZPIECZENSTWA.md`.
+Wyniki: `testy/zadanie-12-poprawki.md`, `testy/zadania-9-11-dowody.md`, `testy/lekcja-2-wyniki.md`, `AUDYT_BEZPIECZENSTWA.md`.
 
 ## Najważniejsze decyzje
 

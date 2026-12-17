@@ -4,6 +4,7 @@ import { useState } from "react";
 import { supabasePrzegladarka } from "@/lib/auth-przegladarka";
 import { bezpiecznyPowrot } from "@/lib/powrot";
 import PrzelacznikTrybu from "@/components/PrzelacznikTrybu";
+import { PRZYKLADOWE_PYTANIE } from "@/lib/produkt";
 
 // Lekcja 7, W1: logowanie e-mailem i hasłem przez Supabase Auth (zamiast wspólnego hasła).
 type Zakladka = "logowanie" | "rejestracja";
@@ -133,8 +134,23 @@ export default function Login({
         <div className="marka">
           <span className="plakietka-asystent">Agent AI</span>
           <h1>AI Business Partners</h1>
-          <p className="podtytul">Zaloguj się albo załóż konto, żeby rozmawiać z asystentem</p>
+          <p className="podtytul">
+            {zakladka === "rejestracja"
+              ? "Załóż konto, żeby wypróbować prototyp"
+              : "Zaloguj się albo załóż konto, żeby rozmawiać z asystentem"}
+          </p>
         </div>
+
+        {/* Zadanie 12, uwaga testera: przycisk „Wypróbuj prototyp” prowadził prosto do formularza.
+            Zapowiedź mówi, co będzie po rejestracji, i pokazuje pytanie, od którego można zacząć. */}
+        {zakladka === "rejestracja" && (
+          <div className="zapowiedz">
+            <strong>Co zobaczysz po rejestracji</strong>
+            <p>Czat z agentem, który odpowiada klientom z cennika i FAQ firmy. Na start czeka gotowe pytanie klienta:</p>
+            <blockquote>„{PRZYKLADOWE_PYTANIE}”</blockquote>
+            <p>Wystarczy je kliknąć. Niczego nie musisz wpisywać.</p>
+          </div>
+        )}
 
         <button type="button" className="google" onClick={zalogujPrzezGoogle} disabled={busy}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">
